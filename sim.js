@@ -23,10 +23,10 @@ const SPECIALS = {
 }
 // on: wie lange die Falle wirkt, cd: wie lange sie danach lädt
 const TRAPS = {
-  band: { name: 'Laufband', r: 58, on: 0, cd: .3, dmg: 16 },
-  fall: { name: 'Fallende Langhantel', r: 80, on: .5, cd: 7, dmg: 90 },
-  box: { name: 'Musikbox', r: 270, on: 4, cd: 9, dmg: 75, boom: 135 },
-  seil: { name: 'Kabelzug', r: 88, on: 0, cd: 0, dmg: 9 },
+  band: { name: 'Laufband', r: 58, on: 0, cd: 1.2, dmg: 0, push: 800 },
+  fall: { name: 'Fallende Langhantel', r: 80, on: .5, cd: 8, dmg: 70 },
+  box: { name: 'Musikbox', r: 270, on: 3.5, cd: 11, dmg: 52, boom: 135 },
+  seil: { name: 'Kabelzug', r: 88, on: 0, cd: 0, dmg: 8 },
   magnesia: { name: 'Magnesia-Wolke', r: 100, on: 5, cd: 6, dmg: 0 },
 }
 const Z = {
@@ -169,7 +169,8 @@ function hitPlayer(G, d, from, push) {
 }
 
 const power = G => { const p = G.p, s = G.s; return s.dmg * (p.moving ? 1 + s.runDmg : 1) * (p.hp < p.max / 2 ? 1 + s.low : 1) * (has(G, 'marathon') ? 1 + .9 * p.run : 1) }
-const trapPower = (G, t) => TRAPS[t.type].dmg * G.s.trapDmg * (.65 + .35 * (G.s.traps[t.type] || 1)) * (1 + .3 * (G.wave - 1))
+const trapLv = (G, t) => G.s.trapDmg * (.65 + .35 * (G.s.traps[t.type] || 1))
+const trapPower = (G, t) => TRAPS[t.type].dmg * trapLv(G, t) * (1 + .3 * (G.wave - 1))
 const nearest = (G, o, max, not) => { let b = null, m = max; for (const z of G.zs) { if (z === not || z.hp <= 0) continue; const d = dist(z, o) - z.r; if (d < m) { m = d; b = z } } return b }
 const around = (G, o, r) => G.zs.filter(z => z.hp > 0 && dist(z, o) - z.r < r)
 // Genau der Kegel, der auch gezeichnet wird: Es zählt, wer ihn mit dem Körper berührt, die Nächsten zuerst
@@ -300,7 +301,11 @@ function stepTraps(G, dt) {
       continue
     }
     if ((t.cd -= dt) > 0) continue
-    if (t.type === 'band') { const z = around(G, t, t.r - 12).find(z => z.type !== 'boss'); if (z) { t.cd = load; const a = Math.atan2(z.y - G.p.y, z.x - G.p.x); G.ev.push({ t: 'belt', x: t.x, y: t.y }); hurt(G, z, d, t, 0); fling(G, z, a, d, 640, true) } }
+    if (t.type === 'band') { // schleudert nur weg, macht keinen Schaden
+      const hit = around(G, t, t.r - 12).filter(z => z.type !== 'boss'), v = T.push * trapLv(G, t)
+      if (hit.length) { t.cd = load; G.ev.push({ t: 'belt', x: t.x, y: t.y }) }
+      for (const z of hit) { const a = Math.atan2(z.y - G.p.y, z.x - G.p.x), q = z.type === 'bulk' ? v / 2 : v; z.kx = Math.cos(a) * q; z.ky = Math.sin(a) * q; z.stun = Math.max(z.stun, .5) }
+    }
     else if (t.type === 'seil') { for (const z of G.zs) if (z.type !== 'boss' && Math.abs(z.x - t.x) < t.r && Math.abs(z.y - t.y) < 14 && !((z.trip || 0) > G.t)) { z.trip = G.t + 3; z.stun = Math.max(z.stun, .9 + .3 * G.s.traps.seil); z.wind = 0; hurt(G, z, d, t, 0) } }
     else if (around(G, t, t.type === 'fall' ? t.r - 20 : t.r).length >= (t.type === 'fall' ? 2 : 1)) { t.on = T.on; if (t.type === 'box') G.ev.push({ t: 'warn', x: t.x, y: t.y }) }
   }

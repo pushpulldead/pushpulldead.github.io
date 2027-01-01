@@ -68,9 +68,9 @@ const AREAS = [
       ['bumerang', 'Bumerang', 3, 'Scheiben kommen schneller, ab Stufe 3 fliegen sie auch zurück.', (s, l) => { s.plateCd = 1 - .15 * l; s.boomerang = l > 2 }]],
     crazy: ['ego', 'Ego-Lifter', 'a', 'Eine absurd große Langhantel mit doppeltem Schaden. Aber: manchmal fällt sie dir auf den Fuß.', s => { s.arms += 1 }] },
   { id: 'geraete', name: 'Geräte', color: '#9a5bd0',
-    main: ['haus', 'Hausmeister', 3, 'Fallen machen 20 % mehr Schaden pro Stufe.', (s, l) => { s.trapDmg *= 1 + .2 * l }],
+    main: ['haus', 'Hausmeister', 3, 'Fallen sind 20 % stärker pro Stufe.', (s, l) => { s.trapDmg *= 1 + .2 * l }],
     a: [
-      ['band', 'Laufband', 3, 'Falle: schleudert Zombies zurück. Ab Stufe 3 hast du zwei.', (s, l) => { s.traps.band = l }],
+      ['band', 'Laufband', 3, 'Falle: schleudert Zombies von dir weg, macht aber keinen Schaden. Ab Stufe 3 hast du zwei.', (s, l) => { s.traps.band = l }],
       ['fall', 'Fallende Langhantel', 3, 'Falle: kracht von oben auf eine Gruppe. Ab Stufe 3 hast du zwei.', (s, l) => { s.traps.fall = l }],
       ['box', 'Musikbox', 3, 'Falle: lockt Zombies an und explodiert beim Drop. Ab Stufe 3 hast du zwei.', (s, l) => { s.traps.box = l }]],
     b: [
