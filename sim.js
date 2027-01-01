@@ -42,8 +42,13 @@ const Z = {
 const CHARS = {
   knax: { name: 'KNAX', passiv: 'Rage Quit', text: 'Unter 30 % Leben rastet er aus und schmeißt 5 Sekunden lang mit Computern um sich.' },
   luh: { name: 'Luh', passiv: 'Holzfuß', text: 'Hat er genug eingesteckt, grätscht er von selbst los und fegt bis zu sechs Zombies weg.' },
+  kayo: { name: 'Kayo', passiv: 'Bizeps-Flex', text: 'Unter halbem Leben flext sie und steckt danach 12 Sekunden lang kaum noch Schaden ein.' },
+  tine: { name: 'Tine', passiv: 'Hüa!', text: 'Mit wenig Leben steigt sie aufs Pferd und ist viel schneller. Zum Abschied tritt es nach hinten aus.' },
+  till: { name: 'Till', passiv: 'Radprofi', text: 'Unter halbem Leben steigt er aufs Rad und rast für den Rest der Nacht durchs Gym.' },
 }
 const QUIT = { low: .3, time: 5, cd: 25, every: .28, share: .6, hits: 3 } // share: Anteil vom Leben, den ein Computer abzieht, hits: wie viele er trifft
+const FLEX = { low: .5, time: 12, cd: 30, pose: .9, armor: .2 } // armor: so viel vom Schaden kommt noch an
+const HORSE = { low: .35, time: 8, cd: 30, speed: 1.8, kick: .45, reach: 175, kills: 5 }, BIKE = { low: .5, speed: 1.75 }
 const SLIDE = { pain: 35, cd: 12, time: .45, speed: 740, kills: 6 } // pain: so viel Schaden muss er vorher kassieren
 // Ab Welle BOSS_FROM kommt in jeder Welle der nächste, der letzte beendet den Run
 const BOSSES = [
@@ -63,7 +68,7 @@ function newRun(perm, load, who = 'knax') {
   const G = {
     who, perm, night: {}, lv: perm, s, load: load.filter(l => s.specials.includes(l)).slice(0, 2), ev: [],
     t: 0, wave: 1, phase: 'wave', left: WAVE_T, spawn: 1.5, over: null, kills: 0, waves: 0, clean: 0, hitThisWave: false, pts: 0,
-    p: { x: W / 2, y: H / 2, r: 15, hp: s.hp, max: s.hp, face: 0, dir: 1, moving: false, atk: 0, swing: 0, want: 0, wantA: 0, hits: 0, inv: 1, dodge: 0, dodgeCd: 0, dx: 1, dy: 0, cd: [0, 0], boost: 0, crash: 0, fresh: 0, calm: 0, run: 0, kick: 1, kicking: 0, plate: 1, grab: 1, rage: 6, stun: 0, spin: 0, revived: false, cheated: false, pain: 0, slide: 0, slideA: 0, slideCd: 0, quit: 0, quitCd: 0, hurl: 0, hurlA: 0, pcs: 0, vx: 0, vy: 0 },
+    p: { x: W / 2, y: H / 2, r: 15, hp: s.hp, max: s.hp, face: 0, dir: 1, moving: false, atk: 0, swing: 0, want: 0, wantA: 0, hits: 0, inv: 1, dodge: 0, dodgeCd: 0, dx: 1, dy: 0, cd: [0, 0], boost: 0, crash: 0, fresh: 0, calm: 0, run: 0, kick: 1, kicking: 0, plate: 1, grab: 1, rage: 6, stun: 0, spin: 0, revived: false, cheated: false, pain: 0, slide: 0, slideA: 0, slideCd: 0, quit: 0, quitCd: 0, hurl: 0, hurlA: 0, pcs: 0, flex: 0, tough: 0, toughCd: 0, ride: 0, rideCd: 0, bucked: false, vx: 0, vy: 0 },
     buddies: [], zs: [], shots: [], fly: [], drops: [], traps: [], boss: null,
   }
   helpers(G)
@@ -168,7 +173,7 @@ function hitPlayer(G, d, from, push) {
   if (p.inv > 0 || G.over) return
   if (Math.random() < G.s.luck) { p.inv = .4; G.ev.push({ t: 'miss', x: p.x, y: p.y }); return }
   const a = Math.atan2(p.y - from.y, p.x - from.x)
-  d *= G.s.armor * (has(G, 'brusttag') && angDiff(a, p.face) < 1.2 ? 1.8 : 1)
+  d *= G.s.armor * (p.tough > 0 ? FLEX.armor : 1) * (has(G, 'brusttag') && angDiff(a, p.face) < 1.2 ? 1.8 : 1)
   p.inv = .55; p.calm = 0; p.pain += d; G.hitThisWave = true
   p.vx += Math.cos(a) * push; p.vy += Math.sin(a) * push
   G.ev.push({ t: 'ouch', x: p.x, y: p.y, d })
@@ -235,6 +240,31 @@ function stepQuit(G, dt) {
   G.fly.push({ kind: 'pc', look: p.pcs++ % 4, x: p.x, y: p.y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, life: .85, d: power(G) * 3, share: QUIT.share, left: QUIT.hits, hit: new Set() })
   G.ev.push({ t: 'hurl', x: p.x, y: p.y })
 }
+// Kayo, Tine und Till: was passiert, wenn das Leben knapp wird
+function stepLow(G, dt) {
+  const p = G.p, part = p.hp / p.max
+  p.flex = Math.max(0, p.flex - dt); p.tough = Math.max(0, p.tough - dt)
+  if (G.who === 'kayo' && p.toughCd <= 0 && part < FLEX.low) { p.flex = FLEX.pose; p.tough = FLEX.time; p.toughCd = FLEX.cd; p.inv = Math.max(p.inv, FLEX.pose); G.ev.push({ t: 'flex', x: p.x, y: p.y }) }
+  if (G.who === 'till' && !p.ride && part < BIKE.low) { p.ride = 1; G.ev.push({ t: 'bike', x: p.x, y: p.y }) }
+  if (G.who !== 'tine') return
+  if (p.ride > 0) {
+    p.ride = Math.max(0, p.ride - dt)
+    if (p.ride < HORSE.kick * .6 && !p.bucked) { p.bucked = true; buck(G) }
+    if (!p.ride) G.ev.push({ t: 'dismount', x: p.x, y: p.y })
+  } else if (p.rideCd <= 0 && part < HORSE.low) { p.ride = HORSE.time; p.rideCd = HORSE.cd; p.bucked = false; p.inv = Math.max(p.inv, .5); G.ev.push({ t: 'horse', x: p.x, y: p.y }) }
+}
+// Das Pferd tritt nach hinten aus, also gegen alles, was hinter Tine herläuft
+function buck(G) {
+  const p = G.p, back = Math.atan2(-p.dy, -p.dx); let n = 0
+  G.ev.push({ t: 'buck', x: p.x, y: p.y, a: back }); p.inv = Math.max(p.inv, .8)
+  for (const z of inCone(G, back, HORSE.reach, 1.35)) {
+    if (z.type === 'boss') { hurt(G, z, power(G) * 6, p, 0); continue }
+    z.stun = Math.max(z.stun, 1); z.wind = 0
+    if (z.type === 'bulk') hurt(G, z, z.max * .5, p, 700)
+    else if (n++ < HORSE.kills) { hurt(G, z, z.hp + 1, p, 500); fling(G, z, Math.atan2(z.y - p.y, z.x - p.x), power(G), 760) }
+    else hurt(G, z, power(G), p, 800)
+  }
+}
 // Luhs Holzfuß: Er grätscht dahin, wo die meisten stehen
 function startSlide(G) {
   const p = G.p; let best = 0
@@ -262,7 +292,7 @@ function stepPlayer(G, dt, inp) {
   const p = G.p, s = G.s, fight = G.phase === 'wave'
   for (const k of ['inv', 'dodgeCd', 'atk', 'swing', 'fresh', 'kicking', 'stun']) p[k] = Math.max(0, p[k] - dt)
   p.cd = p.cd.map(v => Math.max(0, v - dt))
-  if (fight) { p.slideCd = Math.max(0, p.slideCd - dt); p.quitCd = Math.max(0, p.quitCd - dt) } // in der Pause lädt nichts
+  if (fight) { p.slideCd = Math.max(0, p.slideCd - dt); p.quitCd = Math.max(0, p.quitCd - dt); p.toughCd = Math.max(0, p.toughCd - dt); p.rideCd = Math.max(0, p.rideCd - dt) } // in der Pause lädt nichts
   if (p.boost > 0 && (p.boost -= dt) <= 0) p.crash = 2.5
   p.crash = Math.max(0, p.crash - dt)
   const m = p.stun > 0 ? 0 : Math.hypot(inp.mx, inp.my), wild = has(G, 'marathon')
@@ -285,13 +315,13 @@ function stepPlayer(G, dt, inp) {
   else if (p.dodge > 0) {
     p.dodge -= dt; p.x += p.dx * 780 * dt; p.y += p.dy * 780 * dt
     if (s.drop) for (const z of G.zs) if (!p.kicked.has(z) && dist(z, p) < z.r + 30) { p.kicked.add(z); hurt(G, z, power(G) * (1 + .7 * s.drop), p, 420) }
-  } else if (p.moving) { const v = s.speed * tempo * (wild ? 1 + .4 * p.run : 1) * Math.min(1, m); p.x += p.dx * v * dt; p.y += p.dy * v * dt }
+  } else if (p.moving) { const v = s.speed * tempo * (p.ride > 0 ? G.who === 'till' ? BIKE.speed : HORSE.speed : 1) * (wild ? 1 + .4 * p.run : 1) * Math.min(1, m); p.x += p.dx * v * dt; p.y += p.dy * v * dt }
   p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.exp(-9 * dt); p.vy *= Math.exp(-9 * dt)
   p.x = clamp(p.x, 24, W - 24); p.y = clamp(p.y, 40, H - 20)
   if (!fight) { if (p.moving) { p.face = Math.atan2(p.dy, p.dx); p.dir = p.dx < 0 ? -1 : 1 } return }
   p.calm += dt
   if (p.calm > 4) heal(G, s.regen * dt)
-  if (G.who === 'knax') stepQuit(G, dt)
+  if (G.who === 'knax') stepQuit(G, dt); else stepLow(G, dt)
   if (has(G, 'stack')) {
     lose(G, 2.2 * dt); if (G.over) return
     for (const z of G.zs) if (z.type !== 'boss' && dist(z, p) < z.r + p.r + 12 && !((z.bump || 0) > G.t)) { z.bump = G.t + .4; hurt(G, z, power(G) * 1.2, p, 300) }
@@ -376,7 +406,7 @@ function step(G, dt, inp) {
     G.ev.push({ t: 'waveEnd', clean: !G.hitThisWave, xs: G.zs.map(z => ({ x: z.x, y: z.y })) })
     G.zs = []; G.shots = []; G.fly = []; G.drops = []; G.phase = 'pause'
     for (const t of G.traps) t.on = t.cd = 0
-    p.boost = p.crash = p.slide = p.quit = 0; p.cd = [0, 0]
+    p.boost = p.crash = p.slide = p.quit = p.flex = p.tough = 0; if (G.who === 'tine') p.ride = 0; p.cd = [0, 0]
     heal(G, p.max * s.pauseHeal)
     return
   }
@@ -458,6 +488,6 @@ function step(G, dt, inp) {
   G.zs = G.zs.filter(z => z.hp > 0)
 }
 
-const api = { W, H, WAVES, BOSS_FROM, BOSSES, WAVE_T, SPECIALS, CHARS, SLIDE, QUIT, TRAPS, FAUST, Z, newRun, step, learn, place, next, trapMax, trapLeft, weapon, nearest, inCone, targets, bells, cdOf, reward, total, spawnZ }
+const api = { W, H, WAVES, BOSS_FROM, BOSSES, WAVE_T, SPECIALS, CHARS, SLIDE, QUIT, FLEX, HORSE, BIKE, TRAPS, FAUST, Z, newRun, step, learn, place, next, trapMax, trapLeft, weapon, nearest, inCone, targets, bells, cdOf, reward, total, spawnZ }
 if (typeof module !== 'undefined') module.exports = api; else root.Sim = api
 })(this)

@@ -70,11 +70,11 @@ button:disabled{opacity:.45;cursor:default}
 .card{background:var(--mint)}
 .box{max-width:760px;margin:0 auto;display:grid;gap:16px}
 .box h2{font-size:clamp(38px,8vmin,64px);line-height:1}
-.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,42vw),1fr));gap:12px}
 .pick button{text-align:left;padding:12px 14px}
 .pick small{display:block;font:500 16px/1.25 "Barlow Semi Condensed",sans-serif;letter-spacing:0;margin-top:3px}
 .pick .on{background:var(--yel)}
-#chars button{display:flex;flex-direction:column}.pick canvas{display:block;width:100%;max-width:min(300px,42vh);margin:0 auto}
+#wahl .box{max-width:1180px}#chars{grid-template-columns:repeat(auto-fit,minmax(min(190px,42vw),1fr))}#chars button{display:flex;flex-direction:column}.pick canvas{display:block;width:100%;max-width:min(300px,42vh);margin:0 auto}
 textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
 
 /* Skilltree */
@@ -145,10 +145,10 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
   <div class="row"><button id="bReset">Alles löschen</button><button id="bReset2" class="go" hidden>Wirklich löschen</button></div>
 </div></section>
 
-<script src="skills.js?v=388eb3b"></script>
-<script src="sim.js?v=388eb3b"></script>
-<script src="figuren.js?v=388eb3b"></script>
-<script src="gym.js?v=388eb3b"></script>
+<script src="skills.js?v=f96a7db"></script>
+<script src="sim.js?v=f96a7db"></script>
+<script src="figuren.js?v=f96a7db"></script>
+<script src="gym.js?v=f96a7db"></script>
 <script>
 {
 const $ = id => document.getElementById(id), S = window.Sim, K = window.Skills, TAU = Math.PI * 2, INK = '#1b1412'
@@ -465,6 +465,11 @@ function events() {
     if (e.t === 'cane') { sfx('dodge'); pops.push({ ring: S.Z.rentner.cane, x: e.x, y: e.y, t: .3, a: null }) }
     if (e.t === 'revive') { banner('Eine geht noch!', ''); shake = 12; sfx('special') }
     if (e.t === 'quake') { sfx('slam'); shake = Math.max(shake, 9); pops.push({ ring: 175, x: e.x, y: e.y, t: .35, a: null }) }
+    if (['flex', 'bike', 'horse', 'buck', 'dismount'].includes(e.t)) {
+      sfx({ flex: 'heal', bike: 'buy', horse: 'special', buck: 'slam', dismount: 'dodge' }[e.t]); if (e.t !== 'dismount') pops.push({ x: e.x, y: e.y - 125, t: 1.2, s: { flex: 'SCHAU MAL!', bike: 'KLINGELING!', horse: 'HÜA!', buck: 'AUSGETRETEN!' }[e.t], rot: -.08 })
+      if (e.t === 'buck') { shake = Math.max(shake, 10); pops.push({ ring: S.HORSE.reach, x: e.x, y: e.y, t: .4, a: e.a }) }
+      for (let i = 0; i < 12; i++) parts.push({ x: e.x + rnd(-20, 20), y: e.y, z: 4, vx: rnd(-150, 150), vy: rnd(-90, 90), vz: rnd(50, 180), r: rnd(3, 6), col: e.t === 'flex' ? '#ffcc2b' : '#d8c7a4' })
+    }
     if (e.t === 'quit') { sfx('warn'); sfx('slam'); shake = Math.max(shake, 9); pops.push({ x: e.x, y: e.y - 115, t: 1.3, s: 'RAGE QUIT!', rot: -.08 }) }
     if (e.t === 'hurl') { sfx('throw'); if (Math.random() < .3) pops.push({ x: e.x + rnd(-40, 40), y: e.y - 105, t: .7, s: ['ALT + F4!', 'LAG!', 'CHEATER!', 'GG!', 'PING 999!'][Math.random() * 5 | 0], rot: rnd(-.15, .15) }) }
     if (e.t === 'crashed') { sfx('block'); for (let i = 0; i < 9 && parts.length < 420; i++) parts.push({ x: e.x, y: e.y, z: 14, vx: rnd(-170, 170), vy: rnd(-170, 170), vz: rnd(60, 230), r: rnd(2, 5), col: ['#33363d', '#8a909c', '#2f6fde', '#5df0a8'][i % 4] }) }
@@ -501,7 +506,7 @@ function world(G, cx, cy, sc) {
   const L = [...G.zs.map(z => [z.y, () => { zombie(c, z, T); if (z.type === 'curl' && z.stun <= 0) guardArc(c, z) }, z]), ...G.traps.map(t => [GYM.trapY(t), () => GYM.trapTall(c, t, T), t])]
   for (const o of G.fly) if (o.kind === 'body' && o.z.hp <= 0) L.push([o.y, () => { c.translate(0, -24); c.rotate(T * 16); c.translate(0, 24); zombie(c, { ...o.z, wind: 0, stun: 1, flash: 0 }, T) }, o])
   if (G.over !== 'dead') for (const q of S.bells(G)) L.push([q.y, () => { c.scale(q.r / 17, q.r / 17); GYM.kettlebell(c) }, q])
-  if (!(G.over === 'dead')) L.push([p.y, () => { if (p.inv > 0 && p.inv < .5 && Math.sin(T * 45) > .2) c.globalAlpha = .45; hero(c, G.s, { ...track(motion, p, T), who: G.who, slide: p.slide > 0 ? 1 - p.slide / S.SLIDE.time : undefined, slideA: p.slideA, t: T, side: p.side, kick: p.kicking > 0 ? 1 - p.kicking / .25 : 0, boost: p.boost > 0 }); c.globalAlpha = 1 }, p])
+  if (!(G.over === 'dead')) L.push([p.y, () => { if (p.inv > 0 && p.inv < .5 && Math.sin(T * 45) > .2) c.globalAlpha = .45; hero(c, G.s, { ...track(motion, p, T), who: G.who, slide: p.slide > 0 ? 1 - p.slide / S.SLIDE.time : undefined, slideA: p.slideA, flex: p.flex > 0, tough: p.tough, ride: p.ride > 0 ? (G.who === 'till' ? 'rad' : 'pferd') : null, buck: G.who === 'tine' && p.ride > 0 && p.ride < S.HORSE.kick ? 1 - p.ride / S.HORSE.kick : 0, t: T, side: p.side, kick: p.kicking > 0 ? 1 - p.kicking / .25 : 0, boost: p.boost > 0 }); c.globalAlpha = 1 }, p])
   G.buddies.forEach((q, i) => L.push([q.y, () => {
     drawHelper(c, q, T, G.s.buddy, i - (G.s.buddy ? 1 : 0))
     if (q.rest) { c.font = '700 15px "Barlow Semi Condensed",sans-serif'; c.textAlign = 'center'; ink(c, 5); c.strokeText('Kurz Pause …', 0, -98); c.fillStyle = '#fff'; c.fillText('Kurz Pause …', 0, -98) }
@@ -509,7 +514,7 @@ function world(G, cx, cy, sc) {
   L.sort((a, b) => a[0] - b[0])
   for (const [, f, o] of L) { c.save(); c.translate(o.x, o.y); f(); c.restore() }
   if (p.swing > 0 && !G.over) { const w = S.weapon(G), r = w.range * G.s.reach; c.globalAlpha = p.swing / .18 * .8; c.strokeStyle = '#fff'; c.lineWidth = w.n > 9 ? 15 : 9; c.lineCap = 'round'; c.beginPath(); c.arc(p.x, p.y, r - c.lineWidth / 2, p.face - w.arc, p.face + w.arc); c.stroke(); c.globalAlpha = 1 }
-  if (!G.over && G.zs.length > 12) poly(c, [[p.x - 10, p.y - 92], [p.x + 10, p.y - 92], [p.x, p.y - 78]], '#ffcc2b') // Pfeil, damit man sich in der Horde findet
+  if (!G.over && G.zs.length > 12) { const y = p.y - (p.ride > 0 && G.who === 'tine' ? 112 : 92); poly(c, [[p.x - 10, y], [p.x + 10, y], [p.x, y + 14]], '#ffcc2b') } // Pfeil, damit man sich in der Horde findet
   for (const o of G.fly) if (o.kind === 'plate') { c.save(); c.translate(o.x, o.y - 18); c.rotate(T * 20); GYM.plate(c); c.restore() } else if (o.kind === 'pc') { const u = 1 - o.life / .85; c.save(); c.fillStyle = 'rgba(27,20,18,.25)'; c.beginPath(); c.ellipse(o.x, o.y, 20, 7, 0, 0, TAU); c.fill(); c.translate(o.x, o.y - 30 - Math.sin(u * Math.PI) * 26 + u * 14); c.rotate((o.vx < 0 ? -1 : 1) * u * 11); GYM.computer(c, o.look); c.restore() }
   for (const o of G.shots) if (o.by) { c.save(); c.translate(o.x, o.y); c.rotate(T * 14); strap(c, 1.3); c.restore() } else { c.save(); c.translate(o.x, o.y); c.rotate(Math.atan2(o.vy, o.vx)); GYM.spucke(c); c.restore() }
   for (const q of parts) { c.fillStyle = q.col; c.beginPath(); c.arc(q.x, q.y - q.z, q.r, 0, TAU); if (q.gib) { ink(c, 3); c.stroke() } c.fill() }
