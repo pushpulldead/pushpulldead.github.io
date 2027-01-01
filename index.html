@@ -74,6 +74,7 @@ button:disabled{opacity:.45;cursor:default}
 .pick button{text-align:left;padding:12px 14px}
 .pick small{display:block;font:500 16px/1.25 "Barlow Semi Condensed",sans-serif;letter-spacing:0;margin-top:3px}
 .pick .on{background:var(--yel)}
+#chars button{display:flex;flex-direction:column}.pick canvas{display:block;width:100%;max-width:min(300px,42vh);margin:0 auto}
 textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
 
 /* Skilltree */
@@ -121,6 +122,8 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
   </div>
 </section>
 
+<section id="wahl" class="scr pad card" hidden><div class="box"><h2>Wer geht heute trainieren?</h2><div class="pick" id="chars"></div><div class="row"><button class="go" id="bWho">Weiter</button><button data-to="title">Zurück</button></div></div></section>
+
 <section id="prep" class="scr pad card" hidden><div class="box"><h2>Zwei Attacken für heute Nacht</h2><div class="pick" id="picks"></div><div class="row"><button class="go" id="bGo">Los geht's</button><button id="bPrepBack" data-to="title">Zurück</button></div></div></section>
 
 <section id="tree" class="scr" hidden>
@@ -142,10 +145,10 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
   <div class="row"><button id="bReset">Alles löschen</button><button id="bReset2" class="go" hidden>Wirklich löschen</button></div>
 </div></section>
 
-<script src="skills.js?v=a9f4c25"></script>
-<script src="sim.js?v=a9f4c25"></script>
-<script src="figuren.js?v=a9f4c25"></script>
-<script src="gym.js?v=a9f4c25"></script>
+<script src="skills.js?v=728465e"></script>
+<script src="sim.js?v=728465e"></script>
+<script src="figuren.js?v=728465e"></script>
+<script src="gym.js?v=728465e"></script>
 <script>
 {
 const $ = id => document.getElementById(id), S = window.Sim, K = window.Skills, TAU = Math.PI * 2, INK = '#1b1412'
@@ -156,7 +159,7 @@ const esc = v => String(v).replace(/[&<>"']/g, m => '&#' + m.charCodeAt(0) + ';'
 const KEY = 'ppd2'
 // Nimmt nur gültige Werte an, weil der Code von anderen kommen oder kaputt sein kann.
 function clean(o) {
-  const n = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0, out = { pts: n(o.pts), lv: {}, load: [], runs: n(o.runs), wins: n(o.wins), bestT: n(o.bestT), bestW: n(o.bestW), kills: n(o.kills), snd: o.snd !== false, mus: o.mus !== false }
+  const n = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0, out = { who: typeof o.who === 'string' && Object.hasOwn(S.CHARS, o.who) ? o.who : 'knax', pts: n(o.pts), lv: {}, load: [], runs: n(o.runs), wins: n(o.wins), bestT: n(o.bestT), bestW: n(o.bestW), kills: n(o.kills), snd: o.snd !== false, mus: o.mus !== false }
   const want = o.lv && typeof o.lv === 'object' ? Object.keys(o.lv).filter(id => Object.hasOwn(K.SKILLS, id)) : []; let id
   while ((id = want.find(i => (out.lv[i] || 0) < n(o.lv[i]) && !K.blocked(out.lv, i)))) out.lv[id] = (out.lv[id] || 0) + 1
   const sp = K.stats(out.lv).specials
@@ -285,7 +288,7 @@ function title() {
 }
 function begin() {
   audio()
-  run = S.newRun(sv.lv, sv.load); motion = newMotion(); treeT = 0; paused = false; parts = []; pops = []; talk = []; joy = stick = mouse = pull = specAim = shot = null; tap.fire = false; endT = 0; tap.dodge = tap.s1 = tap.s2 = false
+  run = S.newRun(sv.lv, sv.load, sv.who); motion = newMotion(); treeT = 0; paused = false; parts = []; pops = []; talk = []; joy = stick = mouse = pull = specAim = shot = null; tap.fire = false; endT = 0; tap.dodge = tap.s1 = tap.s2 = false
   layRoom(dg)
   $('shop').hidden = true
   actBtns()
@@ -293,6 +296,14 @@ function begin() {
 }
 const actBtns = () => { for (const i of [0, 1]) $('bS' + (i + 1)).innerHTML = esc(S.SPECIALS[run.load[i]].name) + `<small>${'QE'[i]}</small>` }
 const start = () => { audio(); if (K.stats(sv.lv).specials.length > 2) prep(); else begin() }
+// Figur wählen, alle sind von Anfang an frei
+function wahl() {
+  audio()
+  $('chars').innerHTML = Object.entries(S.CHARS).map(([id, h]) => `<button data-c="${id}" aria-pressed="${sv.who === id}" class="${sv.who === id ? 'on' : ''}"><canvas width="420" height="420"></canvas>${esc(h.name)}<small>${h.passiv ? `<b>${esc(h.passiv)}:</b> ` : ''}${esc(h.text)}</small></button>`).join('')
+  for (const b of $('chars').children) { const c = b.firstChild.getContext('2d'); c.translate(210, 400); c.scale(4.1, 4.1); hero(c, K.stats(sv.lv), { who: b.dataset.c, face: 1.1 }) }
+  show('wahl')
+}
+$('chars').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { sv.who = b.dataset.c; store(); wahl(); $('chars').querySelector('.on').focus({ preventScroll: true }) } })
 function prep() { picks(); $('bPrepBack').hidden = !!run; show('prep') }
 const loadout = () => run ? run.load : sv.load
 function picks() {
@@ -324,13 +335,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 function finish() {
   const G = run, o = S.reward(G), sum = S.total(o), win = G.over === 'win', rec = G.t > sv.bestT && sv.runs > 0
   sv.pts += sum; sv.runs++; sv.kills += G.kills; sv.bestT = Math.max(sv.bestT, Math.floor(G.t)); sv.bestW = Math.max(sv.bestW, G.wave)
-  const nights = sv.runs; if (win) sv = clean({ wins: sv.wins + 1, kills: sv.kills, snd: sv.snd, mus: sv.mus }) // Run vorbei: Skills und Punkte weg
+  const nights = sv.runs; if (win) sv = clean({ who: sv.who, wins: sv.wins + 1, kills: sv.kills, snd: sv.snd, mus: sv.mus }) // Run vorbei: Skills und Punkte weg
   store()
   $('eT').textContent = win ? 'Sonnenaufgang! Du lebst!' : G.over === 'dead' ? 'Muskelversagen' : 'Aufgegeben'
   $('stat').textContent = `${mmss(G.t)} überlebt, Welle ${G.wave} von ${S.WAVES}, ${G.kills} ${G.kills === 1 ? 'Zombie' : 'Zombies'} erledigt.` + (win ? ' Der Run ist geschafft. Der nächste startet wieder bei null.' : (rec ? ' Neuer Rekord!' : '') + (sum ? '' : ' Skillpunkte gibt es ab der ersten geschafften Welle.'))
   $('eL').innerHTML = win ? `<dt>Nächte</dt><dd>${nights}</dd><dt>Skillstufen</dt><dd>${levels(G.lv)}</dd>` : [['Angetreten', o.start], ['Wellen geschafft', o.wellen]].map(([a, b]) => `<dt>${a}</dt><dd>+${b}</dd>`).join('') + `<dt class="sum">Skillpunkte</dt><dd class="sum">+${sum}</dd>`
   $('eTree').hidden = win; $('eAgain').textContent = win ? 'Neuer Run' : 'Nochmal'
-  const c = $('eC').getContext('2d'); c.clearRect(0, 0, 440, 520); c.save(); c.translate(220, 470); { const k = G.s.crazy.includes('ego') ? 2.2 : G.s.bar > 4 || G.s.arms + G.s.back > 6 ? 3.6 : 4.4; c.translate(win ? 0 : -80, 0); c.scale(k, k) } hero(c, G.s, { dead: !win }); c.restore()
+  const c = $('eC').getContext('2d'); c.clearRect(0, 0, 440, 520); c.save(); c.translate(220, 470); { const k = G.s.crazy.includes('ego') ? 2.2 : G.s.bar > 4 || G.s.arms + G.s.back > 6 ? 3.6 : 4.4; c.translate(win ? 0 : -80, 0); c.scale(k, k) } hero(c, G.s, { who: G.who, dead: !win }); c.restore()
   run = null; show('end')
 }
 const mmss = t => `${t / 60 | 0}:${String(t % 60 | 0).padStart(2, '0')}`
@@ -400,8 +411,8 @@ $('bLoad').addEventListener('click', () => {
   try { const t = $('code').value.trim(); if (!t.startsWith('PPD2.')) throw 0; const o = JSON.parse(atob(t.slice(5))); if (!o || typeof o !== 'object') throw 0; sv = clean(o); store(); $('saveMsg').textContent = `Geladen: ${levels(sv.lv)} Skillstufen, ${sv.pts} Punkte.` } catch { $('saveMsg').textContent = 'Der Code ist ungültig. Dein Spielstand ist unverändert.' }
 })
 $('bReset').addEventListener('click', () => { $('bReset2').hidden = false })
-$('bReset2').addEventListener('click', () => { sv = clean({ snd: sv.snd, mus: sv.mus }); store(); $('code').value = code(); $('bReset2').hidden = true; $('saveMsg').textContent = 'Alles gelöscht. Viel Spaß beim neuen Build.' })
-$('bPlay').addEventListener('click', start); $('bGo').addEventListener('click', () => run ? leaveTree() : begin()); $('eAgain').addEventListener('click', start)
+$('bReset2').addEventListener('click', () => { sv = clean({ who: sv.who, snd: sv.snd, mus: sv.mus }); store(); $('code').value = code(); $('bReset2').hidden = true; $('saveMsg').textContent = 'Alles gelöscht. Viel Spaß beim neuen Build.' })
+$('bPlay').addEventListener('click', wahl); $('bWho').addEventListener('click', start); $('bGo').addEventListener('click', () => run ? leaveTree() : begin()); $('eAgain').addEventListener('click', start)
 $('bTree').addEventListener('click', openTree); $('eTree').addEventListener('click', openTree); $('bSave').addEventListener('click', () => show('save'))
 $('bSnd').addEventListener('click', () => { sv.snd = !sv.snd; store(); audio(); sfx('buy'); title() }); $('bMus').addEventListener('click', () => { sv.mus = !sv.mus; store(); title() })
 $('bPause').addEventListener('click', pause); $('bResume').addEventListener('click', resume); $('bGive').addEventListener('click', () => { run.over = 'quit'; paused = false; finish() }); $('bSkip').addEventListener('click', nextWave); $('bBack').addEventListener('click', nightTree)
@@ -454,6 +465,7 @@ function events() {
     if (e.t === 'cane') { sfx('dodge'); pops.push({ ring: S.Z.rentner.cane, x: e.x, y: e.y, t: .3, a: null }) }
     if (e.t === 'revive') { banner('Eine geht noch!', ''); shake = 12; sfx('special') }
     if (e.t === 'quake') { sfx('slam'); shake = Math.max(shake, 9); pops.push({ ring: 175, x: e.x, y: e.y, t: .35, a: null }) }
+    if (e.t === 'slide') { sfx('special'); shake = Math.max(shake, 7); pops.push({ x: e.x, y: e.y - 110, t: .9, s: 'GRÄTSCHE!', rot: -.1 }); for (let i = 0; i < 14; i++) parts.push({ x: e.x, y: e.y, z: 4, vx: -Math.cos(e.a) * rnd(40, 260) + rnd(-60, 60), vy: -Math.sin(e.a) * rnd(40, 260) + rnd(-60, 60), vz: rnd(60, 200), r: rnd(3, 6), col: '#d8c7a4' }) }
     if (e.t === 'kick') { sfx('kick'); motion.kickA = e.a; if (e.r) pops.push({ ring: e.r, x: e.x, y: e.y, t: .25, a: null }) }
     if (e.t === 'boom') { sfx('slam'); shake = Math.max(shake, 10); pops.push({ ring: e.r, x: e.x, y: e.y, t: .4, a: null }); if (e.drop) pops.push({ x: e.x, y: e.y - 50, t: .8, s: 'DROP!', rot: -.1 }) }
     if (e.t === 'belt') sfx('dodge')
@@ -486,7 +498,7 @@ function world(G, cx, cy, sc) {
   const L = [...G.zs.map(z => [z.y, () => { zombie(c, z, T); if (z.type === 'curl' && z.stun <= 0) guardArc(c, z) }, z]), ...G.traps.map(t => [GYM.trapY(t), () => GYM.trapTall(c, t, T), t])]
   for (const o of G.fly) if (o.kind === 'body' && o.z.hp <= 0) L.push([o.y, () => { c.translate(0, -24); c.rotate(T * 16); c.translate(0, 24); zombie(c, { ...o.z, wind: 0, stun: 1, flash: 0 }, T) }, o])
   if (G.over !== 'dead') for (const q of S.bells(G)) L.push([q.y, () => { c.scale(q.r / 17, q.r / 17); GYM.kettlebell(c) }, q])
-  if (!(G.over === 'dead')) L.push([p.y, () => { if (p.inv > 0 && p.inv < .5 && Math.sin(T * 45) > .2) c.globalAlpha = .45; hero(c, G.s, { ...track(motion, p, T), t: T, side: p.side, kick: p.kicking > 0 ? 1 - p.kicking / .25 : 0, boost: p.boost > 0 }); c.globalAlpha = 1 }, p])
+  if (!(G.over === 'dead')) L.push([p.y, () => { if (p.inv > 0 && p.inv < .5 && Math.sin(T * 45) > .2) c.globalAlpha = .45; hero(c, G.s, { ...track(motion, p, T), who: G.who, slide: p.slide > 0 ? 1 - p.slide / S.SLIDE.time : undefined, slideA: p.slideA, t: T, side: p.side, kick: p.kicking > 0 ? 1 - p.kicking / .25 : 0, boost: p.boost > 0 }); c.globalAlpha = 1 }, p])
   G.buddies.forEach((q, i) => L.push([q.y, () => {
     drawHelper(c, q, T, G.s.buddy, i - (G.s.buddy ? 1 : 0))
     if (q.rest) { c.font = '700 15px "Barlow Semi Condensed",sans-serif'; c.textAlign = 'center'; ink(c, 5); c.strokeText('Kurz Pause …', 0, -98); c.fillStyle = '#fff'; c.fillText('Kurz Pause …', 0, -98) }
@@ -518,7 +530,7 @@ function poster() {
   ink(c, 5); c.beginPath(); c.moveTo(0, hy - m * .2); c.lineTo(VW, hy - m * .2); c.stroke()
   for (const row of [0, 1, 2]) for (const z of crowd) if (z.row === row) { const s = m / 420 * (1 + row * .28), x = z.x * VW * 1.05; if (row === 2 && Math.abs(x - hx) < m * .2) continue; c.save(); c.translate(x, hy - m * .17 + row * m * .075); c.scale(s, s); z.dir = x < hx ? 1 : -1; zombie(c, z, calm ? 0 : T * .5); c.restore() }
   const s = K.stats(sv.lv); s.arms = Math.min(5, s.arms + 2.2); s.back = Math.min(4, s.back + 1.8); s.legs = Math.min(4, s.legs + 1.4)
-  c.save(); c.translate(hx, hy + m * .03); const k = m / 118; c.scale(k, k); hero(c, s, { face: 2.1, t: calm ? 0 : T, flex: true }); c.restore()
+  c.save(); c.translate(hx, hy + m * .03); const k = m / 118; c.scale(k, k); hero(c, s, { who: sv.who, face: 2.1, t: calm ? 0 : T, flex: true }); c.restore()
   c.fillStyle = 'rgba(38,16,48,.35)'; c.fillRect(0, VH * .8, VW, VH * .2)
 }
 
@@ -527,7 +539,7 @@ let prev = 0, acc = 0, camOff = 0
 function hud() {
   const G = run, p = G.p
   $('hp').style.width = Math.max(0, p.hp / p.max * 100) + '%'
-  $('nums').textContent = `KNAX · ${Math.ceil(p.hp)}\u00a0Leben · ${Math.floor(G.pts)}\u00a0${Math.floor(G.pts) === 1 ? 'Punkt' : 'Punkte'} · ${G.kills}\u00a0Kills`
+  $('nums').textContent = `${S.CHARS[G.who].name} · ${Math.ceil(p.hp)}\u00a0Leben · ${Math.floor(G.pts)}\u00a0${Math.floor(G.pts) === 1 ? 'Punkt' : 'Punkte'} · ${G.kills}\u00a0Kills`
   const left = (G.phase === 'pause' ? 0 : G.left) + (S.BOSS_FROM - 1 - G.wave) * S.WAVE_T, nr = G.wave - S.BOSS_FROM + 1
   $('clock').textContent = nr > 0 ? (G.wave === S.WAVES ? 'Endboss' : `Boss ${nr} von ${S.BOSSES.length}`) : mmss(left); $('waveLbl').textContent = `${nr > 0 ? '' : 'bis zum ersten Boss · '}Welle ${G.wave}/${S.WAVES}`
   $('bossbar').hidden = !G.boss; if (G.boss) $('bossName').textContent = S.BOSSES[G.boss.tier].name; if (G.boss) $('bosshp').style.width = Math.max(0, G.boss.hp / G.boss.max * 100) + '%'
