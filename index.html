@@ -284,7 +284,7 @@ function title() {
 }
 function begin() {
   audio()
-  run = S.newRun(sv.lv, sv.load); treeT = 0; paused = false; parts = []; pops = []; talk = []; joy = stick = mouse = pull = specAim = shot = null; tap.fire = false; endT = 0; tap.dodge = tap.s1 = tap.s2 = false
+  run = S.newRun(sv.lv, sv.load); motion = newMotion(); treeT = 0; paused = false; parts = []; pops = []; talk = []; joy = stick = mouse = pull = specAim = shot = null; tap.fire = false; endT = 0; tap.dodge = tap.s1 = tap.s2 = false
   dg.drawImage(room, -M, -M)
   $('shop').hidden = true
   actBtns()
@@ -448,7 +448,8 @@ function figure(c, o) {
   if (o.after) o.after(c, { w, sh, hip, hand, ay })
   c.restore()
 }
-const { hero, schlurfer } = window.Figuren
+const { hero, schlurfer, newMotion, track } = window.Figuren
+let motion = newMotion()
 const hat = (col, y0 = -8) => (c, y) => { poly(c, [[-6, y + y0], [8, y + y0], [0, y + y0 - 18]], col); blob(c, 0, y + y0 - 19, 3, 3, '#fff') }
 const HATS = ['#ffcc2b', '#d9527e', '#2f6fde', '#f08a1d']
 // Unten kurz, oben ein wilder Lockenbusch
@@ -591,7 +592,7 @@ function world(G, cx, cy, sc) {
   const L = [...G.zs.map(z => [z.y, () => zombie(c, z, T), z]), ...G.traps.map(t => [t.y + (t.type === 'magnesia' ? t.r : 0), () => trapTall(c, t), t])]
   for (const o of G.fly) if (o.kind === 'body' && o.z.hp <= 0) L.push([o.y, () => { c.translate(0, -24); c.rotate(T * 16); c.translate(0, 24); zombie(c, { ...o.z, wind: 0, stun: 1, flash: 0 }, T) }, o])
   if (G.over !== 'dead') for (const q of S.bells(G)) L.push([q.y, () => { const k = q.r / 17; blob(c, 0, -14 * k, 12 * k, 12 * k, '#23262d'); ink(c, 5 * k); c.beginPath(); c.arc(0, -27 * k, 7 * k, Math.PI * .9, Math.PI * 2.1); c.stroke(); c.fillStyle = '#ffcc2b'; c.fillRect(-7 * k, -17 * k, 14 * k, 5 * k) }, q])
-  if (!(G.over === 'dead')) L.push([p.y, () => { if (p.inv > 0 && p.inv < .5 && Math.sin(T * 45) > .2) c.globalAlpha = .45; hero(c, G.s, { dir: p.dir, t: T, walk: p.moving, side: p.side, punch: p.swing > 0 ? Math.sin((1 - p.swing / .18) * Math.PI) : 0, kick: p.kicking > 0 ? Math.sin(p.kicking / .25 * Math.PI) : 0, boost: p.boost > 0 }); c.globalAlpha = 1 }, p])
+  if (!(G.over === 'dead')) L.push([p.y, () => { if (p.inv > 0 && p.inv < .5 && Math.sin(T * 45) > .2) c.globalAlpha = .45; hero(c, G.s, { ...track(motion, p, T), t: T, side: p.side, tilt: Math.max(-.8, Math.min(.8, Math.asin(Math.sin(p.face)))), kick: p.kicking > 0 ? 1 - p.kicking / .25 : 0, boost: p.boost > 0 }); c.globalAlpha = 1 }, p])
   G.buddies.forEach((q, i) => L.push([q.y, () => {
     const pal = q.kind === 'kumpel', col = pal ? '#2f6fde' : ['#1fa37a', '#d9527e', '#f08a1d'][i % 3]
     figure(c, { w: pal ? 11 : 9, arm: pal ? 5 + G.s.buddy * 2 : 4, leg: pal ? 8 : 6, skin: pal ? '#a86b43' : '#f3bd92', shirt: col, pants: '#23262d', logo: '#fff', dir: q.dir, t: T + i, walk: q.moving, lean: q.rest ? .35 : 0, punch: q.swing > 0 ? 1 : 0, head: (c, y) => { c.fillStyle = col; c.fillRect(-9, y - 11, 19, 7); c.fillRect(6, y - 7, 11, 3); ink(c, 2); c.strokeRect(-9, y - 11, 19, 7) } })
@@ -624,7 +625,7 @@ function poster() {
   ink(c, 5); c.beginPath(); c.moveTo(0, hy - m * .2); c.lineTo(VW, hy - m * .2); c.stroke()
   for (const row of [0, 1, 2]) for (const z of crowd) if (z.row === row) { const s = m / 420 * (1 + row * .28), x = z.x * VW * 1.05; if (row === 2 && Math.abs(x - hx) < m * .2) continue; c.save(); c.translate(x, hy - m * .17 + row * m * .075); c.scale(s, s); z.dir = x < hx ? 1 : -1; zombie(c, z, calm ? 0 : T * .5); c.restore() }
   const s = K.stats(sv.lv); s.arms = Math.min(5, s.arms + 2.2); s.back = Math.min(4, s.back + 1.8); s.legs = Math.min(4, s.legs + 1.4)
-  c.save(); c.translate(hx, hy + m * .03); const k = m / 118; c.scale(k, k); hero(c, s, { dir: -1, t: 0, flex: true }); c.restore()
+  c.save(); c.translate(hx, hy + m * .03); const k = m / 118; c.scale(k, k); hero(c, s, { dir: -1, t: calm ? 0 : T, flex: true }); c.restore()
   c.fillStyle = 'rgba(38,16,48,.35)'; c.fillRect(0, VH * .8, VW, VH * .2)
 }
 
@@ -633,7 +634,7 @@ let prev = 0, acc = 0, camOff = 0
 function hud() {
   const G = run, p = G.p
   $('hp').style.width = Math.max(0, p.hp / p.max * 100) + '%'
-  $('nums').textContent = `Knacks · ${Math.ceil(p.hp)}\u00a0Leben · ${Math.floor(G.pts)}\u00a0${Math.floor(G.pts) === 1 ? 'Punkt' : 'Punkte'} · ${G.kills}\u00a0Kills`
+  $('nums').textContent = `KNAX · ${Math.ceil(p.hp)}\u00a0Leben · ${Math.floor(G.pts)}\u00a0${Math.floor(G.pts) === 1 ? 'Punkt' : 'Punkte'} · ${G.kills}\u00a0Kills`
   const left = (G.phase === 'pause' ? 0 : G.left) + (S.BOSS_FROM - 1 - G.wave) * S.WAVE_T, nr = G.wave - S.BOSS_FROM + 1
   $('clock').textContent = nr > 0 ? (G.wave === S.WAVES ? 'Endboss' : `Boss ${nr} von ${S.BOSSES.length}`) : mmss(left); $('waveLbl').textContent = `${nr > 0 ? '' : 'bis zum ersten Boss · '}Welle ${G.wave}/${S.WAVES}`
   $('bossbar').hidden = !G.boss; if (G.boss) $('bossName').textContent = S.BOSSES[G.boss.tier].name; if (G.boss) $('bosshp').style.width = Math.max(0, G.boss.hp / G.boss.max * 100) + '%'
