@@ -326,7 +326,7 @@ function finish() {
   const nights = sv.runs; if (win) sv = clean({ wins: sv.wins + 1, kills: sv.kills, snd: sv.snd, mus: sv.mus }) // Run vorbei: Skills und Punkte weg
   store()
   $('eT').textContent = win ? 'Sonnenaufgang! Du lebst!' : G.over === 'dead' ? 'Muskelversagen' : 'Aufgegeben'
-  $('stat').textContent = `${mmss(G.t)} überlebt, Welle ${G.wave} von ${S.WAVES}, ${G.kills} ${G.kills === 1 ? 'Zombie' : 'Zombies'} erledigt.` + (win ? ' Der Run ist geschafft. Der nächste startet wieder bei null.' : rec ? ' Neuer Rekord!' : '')
+  $('stat').textContent = `${mmss(G.t)} überlebt, Welle ${G.wave} von ${S.WAVES}, ${G.kills} ${G.kills === 1 ? 'Zombie' : 'Zombies'} erledigt.` + (win ? ' Der Run ist geschafft. Der nächste startet wieder bei null.' : (rec ? ' Neuer Rekord!' : '') + (sum ? '' : ' Skillpunkte gibt es ab der ersten geschafften Welle.'))
   $('eL').innerHTML = win ? `<dt>Nächte</dt><dd>${nights}</dd><dt>Skillstufen</dt><dd>${levels(G.lv)}</dd>` : [['Angetreten', o.start], ['Wellen geschafft', o.wellen]].map(([a, b]) => `<dt>${a}</dt><dd>+${b}</dd>`).join('') + `<dt class="sum">Skillpunkte</dt><dd class="sum">+${sum}</dd>`
   $('eTree').hidden = win; $('eAgain').textContent = win ? 'Neuer Run' : 'Nochmal'
   const c = $('eC').getContext('2d'); c.clearRect(0, 0, 440, 520); c.save(); c.translate(220, 470); { const k = G.s.crazy.includes('ego') ? 2.2 : G.s.bar > 4 || G.s.arms + G.s.back > 6 ? 3.8 : 5.4; c.scale(k, k) } hero(c, G.s, { t: 0, dir: 1, dead: !win }); c.restore()

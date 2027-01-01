@@ -97,8 +97,8 @@ function next(G) {
   if (G.wave >= BOSS_FROM) spawnZ(G, 'boss', W / 2, -20)
   G.ev.push({ t: 'waveStart', wave: G.wave })
 }
-// Dauerhafte Punkte nach dem Tod: je mehr Wellen, desto mehr
-const reward = G => ({ start: 1, wellen: G.waves })
+// Dauerhafte Punkte nach dem Tod: je mehr Wellen, desto mehr. Ohne geschaffte Welle nichts, sonst lohnt sich sofortiges Aufgeben
+const reward = G => ({ start: G.waves ? 1 : 0, wellen: G.waves })
 const total = o => o.start + o.wellen
 
 function spawnZ(G, type, x, y) {
