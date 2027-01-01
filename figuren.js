@@ -198,7 +198,7 @@ function hero(c, s, o) {
       f: () => { show(lo, m, 1, tone + 'unterarm' + kA, A.fore, wide(kA)); show(up, m, 1, tone + 'oberarm' + kA, A.up, wide(kA)); if (W.cuff) show(up, m, 1, W.key + 'aermel' + kA, W.cuff, (X, Y) => [X * kA * 1.08, Y]) }, fist: () => show(hand, m, kf, tone + 'faust' + kF, A.fist, (x, y) => [x * kF, y * kF]) }
   }
   const r = arm(-1), l = arm(1), list = [{ z: 0, f: () => {
-    const loose = () => at(c, cos(face) * 3, -206, amp * sn * .05 - amp * .12 * cos(legs), () => { c.translate(0, 206 + look * 2); put(c, res, W.key + 'lang' + hf, W.mane(hf * step)) }), away = W.over || sin(hf * step) < 0
+    const loose = () => at(c, cos(face) * 3, -206, amp * sn * .05 - amp * .12 * cos(legs), () => { c.translate(0, 206 + look * 2); put(c, res, W.key + 'lang' + hf, W.mane(hf * step)) }), away = sin(hf * step) < 0
     if (W.mane && !away) loose()
     put(c, res, tone + 'rumpf' + kT + '_' + cf, W.torso(skin, cf * step, kT))
     at(c, 0, -206, -amp * .1 * cos(legs) + amp * cs * .03, () => { c.translate(cos(face) * (3 + hit * 4), 206 + amp * sin(2 * ph) * 2 + look * 2); put(c, res, tone + 'kopf' + (o.rage ? 'w' : mad('stack') ? 'v' : '') + hf + '_' + look.toFixed(1), W.head(skin, hf * step, look, o.rage ? 'wut' : mad('stack'))) })
@@ -529,11 +529,11 @@ function drawHelper(c, b, t, level, n) {
 const PARTED = [[31, -297, 42, -307, 76, -286, 104, -262], [27, -305, 58, -317, 92, -290, 120, -250], [17, -313, 76, -324, 108, -292, 134, -243], [5, -319, 98, -326, 126, -290, 148, -239], [-8, -320, 124, -323, 146, -286, 162, -236], [-19, -315, 152, -313, 168, -280, 176, -234]]
 function waves(f, style = PARTED, [base, dark, edge, shine] = ['#a9854b', 'rgba(120,86,40,.4)', '#6b4c26', '#dcbf85']) {
   const front = [], back = []
-  for (const l of [-1, 1]) style.forEach(([d, y0, a1, y1, a2, y2, a3, y3], i) => {
-    const at3 = (deg, R, y) => [cos(deg / 180 * PI) * R, sin(deg / 180 * PI) * R * l, y], K4 = [[d, l * 1.5, y0], at3(a1, 27, y1), at3(a2, 39, y2), at3(a3, 41, y3)], pts = []
+  for (const l of [-1, 1]) style.forEach(([d, y0, a1, y1, a2, y2, a3, y3, l0 = 1.5, R1 = 27], i) => {
+    const at3 = (deg, R, y) => [cos(deg / 180 * PI) * R, sin(deg / 180 * PI) * R * l, y], wide = style.R || 39, K4 = [[d, l * l0, y0], at3(a1, R1, y1), at3(a2, wide, y2), at3(a3, wide + 2, y3)], pts = []
     for (let n = 0; n <= 18; n++) { // weich durch die vier Punkte, dazu eine Welle quer zum Haar
       const t = n / 18 * 3, k = Math.min(2, Math.floor(t)), u = t - k, P = j => K4[clamp(j, 0, 3)], v = [0, 1, 2].map(q => { const [p0, p1, p2, p3] = [P(k - 1)[q], P(k)[q], P(k + 1)[q], P(k + 2)[q]]; return .5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u ** 3) })
-      const w = sin(n * .95 + i * 1.3) * (style.wave || 2.6) * Math.min(1, n / 6), g = 1 + (w + (n > 15 ? (n - 15) * 1.6 : 0)) / 38
+      const w = sin(n * .95 + i * 1.3) * (style.wave ?? 2.6) * Math.min(1, n / 6), g = 1 + (w + (n > 15 ? (n - 15) * (style.flick ?? 1.6) : 0)) / 38
       pts.push([px(f, v[0] * g, v[1] * g), v[2] + w * .7, pz(f, v[0], v[1])])
     }
     let run = [], side = null; const flush = () => { if (run.length > 1) (side ? front : back).push({ z: run.reduce((s, p) => s + p[2], 0) / run.length, p: run }) }
@@ -541,21 +541,14 @@ function waves(f, style = PARTED, [base, dark, edge, shine] = ['#a9854b', 'rgba(
     flush()
   })
   const path = (p, dx = 0, dy = 0, from = 0) => 'M' + p.slice(from).map(([x, y]) => (x + dx).toFixed(1) + ',' + (y + dy).toFixed(1)).join(' L')
-  const draw = (l, under) => { l.sort((a, b) => a.z - b.z); return [fingers(l.map(u => path(u.p)), 14, base), ...(under ? [fl(under, base)] : []), ...l.flatMap(u => [ln(path(u.p, 0, 3.5), 5, dark), ln(path(u.p, 0, 6), 1.8, edge), ...(u.p.length > 5 ? [ln(path(u.p.slice(1, -3), 0, -2.5), 2.6, shine)] : [])])] }
+  const draw = (l, under) => { l.sort((a, b) => a.z - b.z); return [fingers(l.map(u => path(u.p)), style.thick || 14, base), ...(under ? [fl(under, base)] : []), ...l.flatMap(u => [ln(path(u.p, 0, 3.5), 5, dark), ln(path(u.p, 0, 6), 1.8, edge), ...(u.p.length > 5 ? [ln(path(u.p.slice(1, -3), 0, -2.5), 2.6, shine)] : [])])] }
   const behind = sin(f) < 0, cap = ell(0, -277, 34, 42)
-  return { back: draw(back, behind ? null : ell(0, -284, 35, 34)), front: [...(behind ? [part(cap, base, [fl(ell(-14, -270, 24, 40), dark)])] : []), ...draw(front, behind ? ell(px(f, -14, 0), -300, 13, 20) : null), ln(path([[px(f, 31, 0), -298], [px(f, 18, 0), -312], [px(f, 2, 0), -319], [px(f, -16, 0), -316]].map(p => [...p, 0])), 2.4, edge)] }
+  return { back: draw(back, behind ? null : ell(0, -284, 35, 34)), front: [...(behind ? [part(cap, base, [fl(ell(-14, -270, 24, 40), dark)])] : []), ...draw(front, behind ? ell(px(f, -14, 0), ...(style.crown || [-300, 13, 20])) : null), ...(style.part === false ? [] : [ln(path([[px(f, 31, 0), -298], [px(f, 18, 0), -312], [px(f, 2, 0), -319], [px(f, -16, 0), -316]].map(p => [...p, 0])), 2.4, edge)])] }
 }
 // Lange Haare über dem Rücken
-function mane(f, end, [base, dark, edge, shine]) {
-  const l = [-74, -50, -25, 0, 25, 50, 74].map((deg, i) => { const w = (180 + deg) / 180 * PI, p = Array.from({ length: 12 }, (_, n) => { const u = n / 11, R = Math.min(36, 12 + u * 110) + sin(u * 9 + i) * 3 * u + u * 5; return [px(f, cos(w) * R - 3, sin(w) * R) + sin(u * 10 + i * 1.4) * 4 * Math.min(1, u * 2), mix(-314, end + Math.abs(deg) * .22 + i % 2 * 7, u)] }); return { z: pz(f, cos(w), sin(w)), d: 'M' + p.map(q => q.map(v => v.toFixed(1)).join()).join(' L') } }).sort((a, b) => a.z - b.z)
+function mane(f, end, [base, dark, edge, shine], wavy = 1) {
+  const l = [-74, -50, -25, 0, 25, 50, 74].map((deg, i) => { const w = (180 + deg) / 180 * PI, p = Array.from({ length: 12 }, (_, n) => { const u = n / 11, R = Math.min(36, 12 + u * 110) + sin(u * 9 + i) * 3 * u * wavy + u * 5; return [px(f, cos(w) * R - 3, sin(w) * R) + sin(u * 10 + i * 1.4) * 4 * wavy * Math.min(1, u * 2), mix(-314, end + Math.abs(deg) * .22 + i % 2 * 7, u)] }); return { z: pz(f, cos(w), sin(w)), d: 'M' + p.map(q => q.map(v => v.toFixed(1)).join()).join(' L') } }).sort((a, b) => a.z - b.z)
   return [fingers(l.map(u => u.d), 15, base), ...l.flatMap(u => [ln(u.d, 5, dark), ln(u.d, 1.8, edge)]), ln(l.filter((_, i) => i % 2).map(u => u.d).join(' '), 2.2, shine)]
-}
-// Zwei geflochtene Zöpfe, sie beginnen unter den Ohren und verdecken so nie das Gesicht
-function braids(f, [base, , edge, shine]) {
-  return [-1, 1].filter(l => pz(f, 0, l) > -.45).flatMap(l => {
-    const P = Array.from({ length: 6 }, (_, i) => [px(f, -8 + i * 2, l * (31 + i)) + (i % 2 ? 1.8 : -1.8), -230 + i * 13, 10.5 - i * .6]), e = P[5], n = v => v.toFixed(1)
-    return [blobs(P.map(([x, y, w]) => ell(x, y, w, 9)), base), ln(P.map(([x, y, w]) => `M${n(x - w * .8)},${y - 4} L${n(x)},${y + 5} L${n(x + w * .8)},${y - 4}`).join(' '), 2.2, edge), ln(P.map(([x, y]) => `M${n(x - 5)},${y - 6} L${n(x - 1)},${y - 2}`).join(' '), 2, shine), fingers([`M${n(e[0])},${e[1] + 14} L${n(e[0] + 2)},${e[1] + 24}`], 7, base), part(ell(e[0], e[1] + 10, 7, 5), '#1fa37a', [], 3.5)]
-  })
 }
 const FAIR = ['#f2bd97', '#cd8a66', '#ffdcc0']
 const WHO = {
@@ -569,14 +562,18 @@ const WHO = {
       face: T => [...LOOK(T, -12.5, 9, '#6f93ad'), ...LOOK(T, 12.5, 9, '#6f93ad'), ln(T.m('M-11,-273 C-4,-277 4,-275 9,-271'), 5, '#7d5f35'), ln(T.m('M18,-271 C23,-275 31,-277 37,-273'), 5, '#7d5f35'), ...SNUB(T), ln(T.m('M2,-234 C9,-229 18,-229 28,-238'), 3), ln(T.m('M9,-226 C13,-224 17,-225 20,-227'), 2.2, '#cd8a66'), fl(T.m('M-17,-246 C-11,-250 -5,-246 -7,-241 C-11,-237 -19,-240 -17,-246Z M32,-246 C36,-250 42,-246 41,-241 C37,-237 31,-240 32,-246Z'), '#ff8f74', .4), ...(veins ? [ln(T.m('M-14,-278 L-9,-272 L-11,-266 M38,-278 L34,-272 L37,-267'), 2, '#a5141c')] : [])] }) },
 }
 Object.assign(WHO, (() => {
-  const SUN = ['#e6c069', 'rgba(170,120,40,.35)', '#a67828', '#fff0b8'], NUT = ['#6b3f22', 'rgba(50,24,8,.4)', '#3a1f0e', '#a8693c']
+  const SUN = ['#e6c069', 'rgba(170,120,40,.35)', '#a67828', '#fff0b8'], AUBURN = ['#84402a', 'rgba(70,20,8,.35)', '#4a1a0e', '#c26d48'], STRAW = ['#dcb96a', 'rgba(160,115,45,.3)', '#a07a34', '#fbeab4']
   // Je Zeile wie PARTED: leicht gewellt bis auf die Schultern, und straff nach hinten zum Zopf
   const LONG = [[31, -297, 46, -304, 70, -280, 84, -232], [26, -306, 62, -315, 88, -284, 100, -224], [15, -314, 82, -321, 108, -288, 118, -216], [3, -319, 104, -323, 128, -286, 138, -212], [-10, -319, 130, -320, 150, -282, 160, -210]]
   LONG.wave = 4.6
-  const TIGHT = [[31, -296, 52, -299, 96, -283, 146, -272], [24, -305, 68, -311, 112, -294, 156, -278], [12, -313, 92, -318, 134, -302, 166, -284], [-3, -317, 122, -317, 156, -300, 174, -288], [-14, -315, 128, -308, 152, -274, 168, -246]]
+  // glatt und flach mit Mittelscheitel bis auf die Schultern, und dünn nach hinten gekämmt
+  const FLAT = Object.assign([[31, -296, 44, -299, 68, -276, 80, -214], [26, -303, 60, -307, 86, -280, 96, -208], [15, -309, 80, -311, 106, -284, 114, -204], [3, -313, 104, -313, 128, -282, 136, -204], [-10, -313, 130, -311, 152, -278, 160, -204]], { wave: .35, R: 37 })
+  const SLICK = Object.assign([[31, -298, 30, -313, 166, -297, 174, -238, 3, 9], [30, -298, 56, -312, 152, -292, 162, -239, 10, 15], [27, -296, 74, -307, 140, -285, 150, -241, 17, 23], [21, -292, 86, -299, 130, -276, 138, -245, 24, 30], [13, -286, 98, -287, 122, -267, 128, -249, 30, 35]], { wave: .5, R: 33, thick: 9, part: false, flick: -2.6, crown: [-292, 20, 19] })
   const LASH = (T, col) => [ln(T.m('M-13,-268 L-19,-273 M-9,-271 L-13,-277 M37,-268 L43,-273 M34,-271 L38,-277'), 2.6), ln(T.m('M-10,-277 C-4,-281 4,-280 8,-276 M19,-276 C23,-281 31,-282 36,-278'), 3.6, col)]
   const LIPS = (T, col) => [part(T.m('M3,-237 C9,-233 19,-233 27,-238 C25,-229 18,-226 13,-226 C8,-226 4,-230 3,-237Z'), '#8a1d2c', [fl(T.m('M1,-240 L30,-241 L27,-234 C19,-231 9,-231 3,-234Z'), '#fff')], 2.8), ln(T.m('M8,-222 C12,-221 16,-221 19,-223'), 2.2, col)]
   const eyes = (T, iris, r = 9.5) => [...LOOK(T, -12.5, r, iris), ...LOOK(T, 12.5, r, iris)], mad = (T, v) => v ? [ln(T.m('M-14,-286 L-9,-280 L-11,-276 M38,-286 L34,-280 L37,-276'), 2, '#a5141c')] : []
+  // runde Brille, geht mit dem Blick mit
+  const GLASSES = T => { const y = -260 + T.look * 4, rims = [-12.5, 12.5].filter(l => pz(T.f, 32, l) > 4).map(l => ell(T.on(l), y, 13.5 * clamp(pz(T.f, 32, l) / 30, .42, 1), 13.5)).join(' '); return [fl(rims, '#cfe6f2', .22), ln(rims, 3.2, '#2b2e36'), ln(T.m('M9,-262 C11,-265 15,-265 17,-262 M-15,-262 L-24,-264 M41,-262 L50,-264'), 3, '#2b2e36')] }
   const top = (col, dark, edge, front, back, o = {}) => (a, f, kT) => zbody(f, kT, { skin: a, tank: true, col, dark, ...o, on: t => [...(t.see ? [ln(t.on('M-30,-158 C-20,-150 -8,-150 0,-156 C8,-150 20,-150 30,-158'), 2.2, edge), ln(t.on('M32,-128 C26,-122 18,-120 12,-120 M-32,-122 C-26,-116 -20,-114 -14,-114'), 2.2, edge)] : []), ...front(t), ...t.word(back, -112, 20, '#fff', true)] })
   const legs = (col, dark, line, o) => { const [thigh, shin] = TROUSER(col, dark, line, { neat: true, ...o }); return { thigh, shin: () => shin } }
   return {
@@ -586,11 +583,11 @@ Object.assign(WHO, (() => {
         face: T => [...eyes(T, '#3f8f6b'), ...LASH(T, '#a67828'), ...SNUB(T), ...LIPS(T, '#d08d68'), fl([[-14, -247], [-9, -250], [-8, -244], [-3, -247], [3, -251], [8, -254], [13, -257], [18, -254], [24, -251], [29, -247], [34, -250], [35, -244], [40, -247], [-13, -241], [39, -241]].map(([x, y]) => T.m(ell(x, y, 1.7, 1.6))).join(' '), '#b56a3c'), ...mad(T, veins)] }) },
     tine: { key: 'tine', slim: .86, skin: SKIN.normal, shoe: SNEAK('#5b3219', '#3a1f0e'), ...legs('#e8dfc8', '#bfb493', '#8f8667', { stripe: '#b98a52' }), shin: () => TROUSER('#5b3219', '#3a1f0e', '#241207', { neat: true })[1],
       torso: top('#8b3fa8', '#652a7c', '#47195a', t => [...t.word('PULL', -118, 18, '#fff')], 'TINE'),
-      over: true, mane: f => braids(f, NUT), head: (a, f, look, veins) => zhead(f, { human: true, skin: a, look, hair: F => waves(F, TIGHT, NUT), face: T => [...eyes(T, '#7a4520'), ...LASH(T, '#3a1f0e'), ...SNUB(T), ...LIPS(T, '#c97f57'), ...mad(T, veins)] }) },
+      mane: f => mane(f, -164, AUBURN, .12), head: (a, f, look, veins) => zhead(f, { human: true, skin: a, look, hair: F => waves(F, FLAT, AUBURN), face: T => [...eyes(T, '#3a97a8'), ...LASH(T, '#5c2413'), ...SNUB(T), ...LIPS(T, '#c97f57'), ...mad(T, veins)] }) },
     till: { key: 'till', slim: .95, skin: FAIR, shoe: SNEAK('#23262d', '#101217'), shin: a => BARE(a, '#ffcc2b'), thigh: SHORTS('#23262d', '#101217', '#ffcc2b'), cuff: CUFF('#ffcc2b', '#d99a10', false),
       torso: (a, f, kT) => zbody(f, kT, { skin: a, col: '#ffcc2b', dark: '#d99a10', on: t => [fl((t.see ? t.on : d => t.on(d, true))('M-60,-150 L60,-150 L60,-136 L-60,-136Z'), '#23262d'), ...(t.see ? [ln(t.on('M0,-194 L0,-96'), 2.4, '#8a5e08'), fl(t.on('M-4,-166 L4,-166 L4,-158 L-4,-158Z'), '#8a909c')] : []), ...t.word('TILL', -160, 24, '#23262d', true)] }),
-      head: (a, f, look, veins) => zhead(f, { human: true, skin: a, look, hair: F => hair3(F, [...ring(8, -310, 12, 11, 3), ...ring(25, -304, 12, 11, 8, 0, .5), ...ring(34, -291, 10, 11, 12, 24), ...ring(36, -274, 7, 10, 12, 74), ...ring(35, -259, 7, 10, 12, 100), ...ring(31, -245, 7, 9, 11, 128)], '#3b2a20', '#6b5240'),
-        face: T => [fl(T.m('M-30,-242 C-10,-234 30,-234 56,-242 L44,-208 L-16,-208Z'), '#6b4630', .25), ...eyes(T, '#4f86c6', 9), ln(T.m('M-11,-274 C-4,-277 4,-275 9,-271 M18,-271 C23,-275 31,-277 37,-274'), 5.5, '#26140a'), ...SNUB(T), ...GRIN(T), ...mad(T, veins)] }) },
+      head: (a, f, look, veins) => zhead(f, { human: true, skin: a, look, hair: F => waves(F, SLICK, STRAW),
+        face: T => [...eyes(T, '#4f86c6', 8.5), ...GLASSES(T), ln(T.m('M-12,-278 C-4,-282 4,-280 9,-277 M18,-277 C23,-280 31,-282 38,-278'), 4.5, '#b08a40'), ...SNUB(T), ...GRIN(T), ...mad(T, veins)] }) },
   }
 })())
 const strap = (c, k) => { c.save(); c.scale(k, k); put(c, resOf(c), 'zughilfe', STRAP); c.restore() }
