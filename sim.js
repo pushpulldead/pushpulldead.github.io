@@ -42,7 +42,7 @@ const Z = {
 const CHARS = {
   knax: { name: 'KNAX', passiv: 'Rage Quit', text: 'Unter 30 % Leben rastet er aus und schmeißt 5 Sekunden lang mit Computern um sich.' },
   luh: { name: 'Luh', passiv: 'Holzfuß', text: 'Hat er genug eingesteckt, grätscht er von selbst los und fegt bis zu sechs Zombies weg.' },
-  kayo: { name: 'Kayo', passiv: 'Bizeps-Flex', text: 'Unter halbem Leben flext sie und steckt danach 12 Sekunden lang kaum noch Schaden ein.' },
+  kayo: { name: 'Kajo', passiv: 'Bizeps-Flex', text: 'Unter halbem Leben flext sie und steckt danach 12 Sekunden lang kaum noch Schaden ein.' },
   tine: { name: 'Tine', passiv: 'Hüa!', text: 'Mit wenig Leben steigt sie aufs Pferd und ist viel schneller. Zum Abschied tritt es nach hinten aus.' },
   till: { name: 'Till', passiv: 'Radprofi', text: 'Unter halbem Leben steigt er aufs Rad und rast für den Rest der Nacht durchs Gym.' },
 }
@@ -240,7 +240,7 @@ function stepQuit(G, dt) {
   G.fly.push({ kind: 'pc', look: p.pcs++ % 4, x: p.x, y: p.y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, life: .85, d: power(G) * 3, share: QUIT.share, left: QUIT.hits, hit: new Set() })
   G.ev.push({ t: 'hurl', x: p.x, y: p.y })
 }
-// Kayo, Tine und Till: was passiert, wenn das Leben knapp wird
+// Kajo, Tine und Till: was passiert, wenn das Leben knapp wird
 function stepLow(G, dt) {
   const p = G.p, part = p.hp / p.max
   p.flex = Math.max(0, p.flex - dt); p.tough = Math.max(0, p.tough - dt)

@@ -211,7 +211,7 @@ function hero(c, s, o) {
   for (const q of list.sort((a, b) => a.z - b.z)) q.f()
   c.restore()
   for (const q of carry.filter(q => q.z >= 46).sort((a, b) => a.z - b.z)) q.f()
-  if (o.tough) for (let i = 0; i < 3; i++) { // Kayos Schutz: Sterne kreisen, kurz vor Schluss flackern sie
+  if (o.tough) for (let i = 0; i < 3; i++) { // Kajos Schutz: Sterne kreisen, kurz vor Schluss flackern sie
     if (o.tough < 2 && sin(o.t * 22) > 0) break
     const w = o.t * 3.2 + i * TAU / 3, x = cos(w) * 92, y = -130 + sin(w) * 26; c.globalAlpha = sin(w) < 0 ? .45 : 1; c.beginPath(); for (let j = 0; j < 10; j++) { const q = j % 2 ? 8 : 18, v = j * PI / 5 - PI / 2 + w * .5; c.lineTo(x + cos(v) * q, y + sin(v) * q) } c.closePath(); c.fillStyle = '#ffcc2b'; c.fill(); c.lineWidth = LINE; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke(); c.globalAlpha = 1
   }
@@ -541,9 +541,9 @@ function waves(f, style = PARTED, [base, dark, edge, shine] = ['#a9854b', 'rgba(
     flush()
   })
   const path = (p, dx = 0, dy = 0, from = 0) => 'M' + p.slice(from).map(([x, y]) => (x + dx).toFixed(1) + ',' + (y + dy).toFixed(1)).join(' L')
-  const draw = (l, under) => { l.sort((a, b) => a.z - b.z); return [fingers(l.map(u => path(u.p)), style.thick || 14, base), ...(under ? [fl(under, base)] : []), ...l.flatMap(u => [ln(path(u.p, 0, 3.5), 5, dark), ln(path(u.p, 0, 6), 1.8, edge), ...(u.p.length > 5 ? [ln(path(u.p.slice(1, -3), 0, -2.5), 2.6, shine)] : [])])] }
-  const behind = sin(f) < 0, cap = ell(0, -277, 34, 42)
-  return { back: draw(back, behind ? null : ell(0, -284, 35, 34)), front: [...(behind ? [part(cap, base, [fl(ell(-14, -270, 24, 40), dark)])] : []), ...draw(front, behind ? ell(px(f, -14, 0), ...(style.crown || [-300, 13, 20])) : null), ...(style.part === false ? [] : [ln(path([[px(f, 31, 0), -298], [px(f, 18, 0), -312], [px(f, 2, 0), -319], [px(f, -16, 0), -316]].map(p => [...p, 0])), 2.4, edge)])] }
+  const draw = (l, under) => { l.sort((a, b) => a.z - b.z); return [fingers(l.map(u => path(u.p)), style.thick || 14, base), ...(under ? [fl(under, base)] : []), ...l.flatMap((u, i) => style.fine ? [ln(path(u.p), 1, i % 2 ? dark : edge), ...(i % 4 ? [] : [ln(path(u.p.slice(1, -2), 0, -1.5), 1.3, shine)])] : [ln(path(u.p, 0, 3.5), 5, dark), ln(path(u.p, 0, 6), 1.8, edge), ...(u.p.length > 5 ? [ln(path(u.p.slice(1, -3), 0, -2.5), 2.6, shine)] : [])])] }
+  const behind = sin(f) < 0, cap = style.fine ? ell(0, -271, 32, 36) : ell(0, -277, 34, 42)
+  return { back: draw(back, behind ? null : style.fine ? ell(0, -276, 32, 30) : ell(0, -284, 35, 34)), front: [...(behind ? [part(cap, base, [fl(ell(-14, -270, 24, 40), dark)])] : []), ...draw(front, behind ? ell(px(f, -14, 0), ...(style.crown || [-300, 13, 20])) : null), ...(style.part === false ? [] : [ln(path([[px(f, 31, 0), -298], [px(f, 18, 0), -312], [px(f, 2, 0), -319], [px(f, -16, 0), -316]].map(p => [...p, 0])), 2.4, edge)])] }
 }
 // Lange Haare über dem Rücken
 function mane(f, end, [base, dark, edge, shine], wavy = 1) {
@@ -568,7 +568,9 @@ Object.assign(WHO, (() => {
   LONG.wave = 4.6
   // glatt und flach mit Mittelscheitel bis auf die Schultern, und dünn nach hinten gekämmt
   const FLAT = Object.assign([[31, -296, 44, -299, 68, -276, 80, -214], [26, -303, 60, -307, 86, -280, 96, -208], [15, -309, 80, -311, 106, -284, 114, -204], [3, -313, 104, -313, 128, -282, 136, -204], [-10, -313, 130, -311, 152, -278, 160, -204]], { wave: .35, R: 37 })
-  const SLICK = Object.assign([[31, -298, 30, -313, 166, -297, 174, -238, 3, 9], [30, -298, 56, -312, 152, -292, 162, -239, 10, 15], [27, -296, 74, -307, 140, -285, 150, -241, 17, 23], [21, -292, 86, -299, 130, -276, 138, -245, 24, 30], [13, -286, 98, -287, 122, -267, 128, -249, 30, 35]], { wave: .5, R: 33, thick: 9, part: false, flick: -2.6, crown: [-292, 20, 19] })
+  // feines Haar: zwischen den Eckwerten wird auf viele dünne Strähnen aufgefüllt
+  const dense = (rows, n) => rows.flatMap((q, i) => i === rows.length - 1 ? [q] : Array.from({ length: n }, (_, k) => q.map((v, j) => mix(v, rows[i + 1][j], k / n))))
+  const SLICK = Object.assign(dense([[31, -298, 30, -307, 166, -293, 174, -238, 1, 9], [30, -298, 56, -306, 152, -289, 162, -239, 9, 15], [27, -296, 74, -303, 140, -283, 150, -241, 17, 23], [21, -292, 86, -296, 130, -275, 138, -245, 24, 30], [13, -286, 98, -285, 122, -266, 128, -249, 30, 34]], 5), { wave: .25, R: 33, thick: 5, part: false, flick: -2.6, crown: [-279, 17, 27], fine: true })
   const LASH = (T, col) => [ln(T.m('M-13,-268 L-19,-273 M-9,-271 L-13,-277 M37,-268 L43,-273 M34,-271 L38,-277'), 2.6), ln(T.m('M-10,-277 C-4,-281 4,-280 8,-276 M19,-276 C23,-281 31,-282 36,-278'), 3.6, col)]
   const LIPS = (T, col) => [part(T.m('M3,-237 C9,-233 19,-233 27,-238 C25,-229 18,-226 13,-226 C8,-226 4,-230 3,-237Z'), '#8a1d2c', [fl(T.m('M1,-240 L30,-241 L27,-234 C19,-231 9,-231 3,-234Z'), '#fff')], 2.8), ln(T.m('M8,-222 C12,-221 16,-221 19,-223'), 2.2, col)]
   const eyes = (T, iris, r = 9.5) => [...LOOK(T, -12.5, r, iris), ...LOOK(T, 12.5, r, iris)], mad = (T, v) => v ? [ln(T.m('M-14,-286 L-9,-280 L-11,-276 M38,-286 L34,-280 L37,-276'), 2, '#a5141c')] : []
@@ -578,11 +580,11 @@ Object.assign(WHO, (() => {
   const legs = (col, dark, line, o) => { const [thigh, shin] = TROUSER(col, dark, line, { neat: true, ...o }); return { thigh, shin: () => shin } }
   return {
     kayo: { key: 'kayo', slim: .86, skin: ['#f4c19c', '#d08d68', '#ffe0c6'], shoe: SNEAK('#1fb5b0', '#12807c'), ...legs('#2b2f45', '#191c2c', '#0f1120', { stripe: '#1fb5b0' }),
-      torso: top('#1fb5b0', '#12807c', '#0c5f5c', t => t.word('FLEX', -130, 19, '#fff'), 'KAYO'),
+      torso: top('#1fb5b0', '#12807c', '#0c5f5c', t => t.word('FLEX', -130, 19, '#fff'), 'KAJO'),
       mane: f => mane(f, -168, SUN), head: (a, f, look, veins) => zhead(f, { human: true, skin: a, look, hair: F => waves(F, LONG, SUN),
         face: T => [...eyes(T, '#3f8f6b'), ...LASH(T, '#a67828'), ...SNUB(T), ...LIPS(T, '#d08d68'), fl([[-14, -247], [-9, -250], [-8, -244], [-3, -247], [3, -251], [8, -254], [13, -257], [18, -254], [24, -251], [29, -247], [34, -250], [35, -244], [40, -247], [-13, -241], [39, -241]].map(([x, y]) => T.m(ell(x, y, 1.7, 1.6))).join(' '), '#b56a3c'), ...mad(T, veins)] }) },
     tine: { key: 'tine', slim: .86, skin: SKIN.normal, shoe: SNEAK('#5b3219', '#3a1f0e'), ...legs('#e8dfc8', '#bfb493', '#8f8667', { stripe: '#b98a52' }), shin: () => TROUSER('#5b3219', '#3a1f0e', '#241207', { neat: true })[1],
-      torso: top('#8b3fa8', '#652a7c', '#47195a', t => [...t.word('PULL', -118, 18, '#fff')], 'TINE'),
+      torso: top('#1f5c3a', '#123d25', '#0b2a18', t => [...t.word('PULL', -118, 18, '#fff')], 'TINE'),
       mane: f => mane(f, -164, AUBURN, .12), head: (a, f, look, veins) => zhead(f, { human: true, skin: a, look, hair: F => waves(F, FLAT, AUBURN), face: T => [...eyes(T, '#3a97a8'), ...LASH(T, '#5c2413'), ...SNUB(T), ...LIPS(T, '#c97f57'), ...mad(T, veins)] }) },
     till: { key: 'till', slim: .95, skin: FAIR, shoe: SNEAK('#23262d', '#101217'), shin: a => BARE(a, '#ffcc2b'), thigh: SHORTS('#23262d', '#101217', '#ffcc2b'), cuff: CUFF('#ffcc2b', '#d99a10', false),
       torso: (a, f, kT) => zbody(f, kT, { skin: a, col: '#ffcc2b', dark: '#d99a10', on: t => [fl((t.see ? t.on : d => t.on(d, true))('M-60,-150 L60,-150 L60,-136 L-60,-136Z'), '#23262d'), ...(t.see ? [ln(t.on('M0,-194 L0,-96'), 2.4, '#8a5e08'), fl(t.on('M-4,-166 L4,-166 L4,-158 L-4,-158Z'), '#8a909c')] : []), ...t.word('TILL', -160, 24, '#23262d', true)] }),
