@@ -144,6 +144,7 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
 
 <script src="skills.js"></script>
 <script src="sim.js"></script>
+<script src="figuren.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id), S = window.Sim, K = window.Skills, TAU = Math.PI * 2, INK = '#1b1412'
@@ -328,7 +329,7 @@ function finish() {
   $('stat').textContent = `${mmss(G.t)} überlebt, Welle ${G.wave} von ${S.WAVES}, ${G.kills} ${G.kills === 1 ? 'Zombie' : 'Zombies'} erledigt.` + (win ? ' Der Run ist geschafft. Der nächste startet wieder bei null.' : (rec ? ' Neuer Rekord!' : '') + (sum ? '' : ' Skillpunkte gibt es ab der ersten geschafften Welle.'))
   $('eL').innerHTML = win ? `<dt>Nächte</dt><dd>${nights}</dd><dt>Skillstufen</dt><dd>${levels(G.lv)}</dd>` : [['Angetreten', o.start], ['Wellen geschafft', o.wellen]].map(([a, b]) => `<dt>${a}</dt><dd>+${b}</dd>`).join('') + `<dt class="sum">Skillpunkte</dt><dd class="sum">+${sum}</dd>`
   $('eTree').hidden = win; $('eAgain').textContent = win ? 'Neuer Run' : 'Nochmal'
-  const c = $('eC').getContext('2d'); c.clearRect(0, 0, 440, 520); c.save(); c.translate(220, 470); { const k = G.s.crazy.includes('ego') ? 2.2 : G.s.bar > 4 || G.s.arms + G.s.back > 6 ? 3.8 : 5.4; c.scale(k, k) } hero(c, G.s, { t: 0, dir: 1, dead: !win }); c.restore()
+  const c = $('eC').getContext('2d'); c.clearRect(0, 0, 440, 520); c.save(); c.translate(220, 470); { const k = G.s.crazy.includes('ego') ? 2.2 : G.s.bar > 4 || G.s.arms + G.s.back > 6 ? 3.6 : 4.4; c.translate(win ? 0 : -80, 0); c.scale(k, k) } hero(c, G.s, { t: 0, dir: 1, dead: !win }); c.restore()
   run = null; show('end')
 }
 const mmss = t => `${t / 60 | 0}:${String(t % 60 | 0).padStart(2, '0')}`
@@ -447,14 +448,7 @@ function figure(c, o) {
   if (o.after) o.after(c, { w, sh, hip, hand, ay })
   c.restore()
 }
-// Die Hantel wächst mit jeder Stufe
-const BAR = [null, ['kurz', .8], ['kurz', 1.1], ['kurz', 1.5], ['kurz', 2], ['lang', 1]]
-function hero(c, s, o) {
-  const k = o.boost ? 1.12 : 1, mad = id => s.crazy.includes(id), red = o.boost || mad('stack'), [wp, wk] = !o.flex && !mad('kran') && (mad('ego') ? ['lang', 1.7] : BAR[s.bar]) || []
-  figure(c, { w: Math.min(34, 9 + s.back * 2 + s.arms * .8) * k, arm: Math.max(3, Math.min(22, 5 + s.arms * 1.75 + s.back * .5)) * k, leg: Math.min(24, 6 + s.legs * 2), tall: s.back, skin: red ? '#f28a6a' : '#f3bd92', shirt: '#e3262e', pants: '#23262d', logo: '#fff', angry: true, side: o.side,
-    dir: o.dir, t: o.t, walk: o.walk, punch: o.punch, weapon: wp, wk, kick: o.kick, lean: o.dead ? .5 : 0, flex: o.flex,
-    head: (c, y) => { c.fillStyle = '#5b3417'; c.beginPath(); for (const [x, q, r] of [[-7, -5, 5], [-3, -10, 5.5], [3, -11, 5.5], [8, -8, 4.5]]) { c.moveTo(x + r, y + q); c.arc(x, y + q, r, 0, TAU) } ink(c, 3); c.stroke(); c.fill(); c.fillStyle = '#ffcc2b'; c.fillRect(-8.5, y - 7, 19, 3.6); if (mad('stack')) { c.fillStyle = '#b3141c'; for (const [x, q] of [[-5, 1], [-3, 5], [4, 2.5], [9, 4], [-6, -2]]) { c.beginPath(); c.arc(x, y + q, 1.3, 0, TAU); c.fill() } } } })
-}
+const { hero, schlurfer } = window.Figuren
 const hat = (col, y0 = -8) => (c, y) => { poly(c, [[-6, y + y0], [8, y + y0], [0, y + y0 - 18]], col); blob(c, 0, y + y0 - 19, 3, 3, '#fff') }
 const HATS = ['#ffcc2b', '#d9527e', '#2f6fde', '#f08a1d']
 // Unten kurz, oben ein wilder Lockenbusch
@@ -481,9 +475,9 @@ const thomas = z => ({ w: 31, arm: 23, leg: 13, tall: 14, shirt: '#2f6fde', pant
     if (z.state === 'throwWind') for (const x of [-q.w - 9, q.w + 9]) strap(c, x, q.ay - 18, .8)
   } })
 function zombie(c, z, t) {
+  if (z.type === 'schlurf') return schlurfer(c, z, t)
   const col = i => HATS[Math.floor(z.id * 97 + i) % 4], base = { dir: z.dir, t: t + z.id * 9, walk: !(z.stun > 0) && z.wind <= 0, reachArms: true, skin: z.flash > 0 ? '#fff' : '#8fb85a', eye: '#c0141c', lean: z.wind > 0 ? -z.dir * .22 : z.stun > 0 ? Math.sin(t * 20) * .12 : 0 }
   const D = {
-    schlurf: { w: 9, arm: 5, leg: 6, shirt: ['#7c8fb0', '#b08a7c', '#9b7cb0'][z.id * 3 | 0], pants: '#4b4f58', head: z.id > .45 ? hat(col(0)) : null },
     cardio: { w: 5, arm: 3, leg: 3.4, tall: 2, shirt: '#ff5aa5', pants: '#2b2b38', head: broccoli },
     rentner: { w: 9, arm: 4.5, leg: 5, shirt: '#c9b48a', pants: '#7a6a55', skin: z.flash > 0 ? '#fff' : '#a3b58a', head: granny, after: (c, q) => { // Gehstock: hoch beim Ausholen, sonst am Boden
       const up = z.wind > 0, sw = z.rest > .85, x = q.hand[0], y = q.hand[1]
@@ -639,7 +633,7 @@ let prev = 0, acc = 0, camOff = 0
 function hud() {
   const G = run, p = G.p
   $('hp').style.width = Math.max(0, p.hp / p.max * 100) + '%'
-  $('nums').textContent = `${Math.ceil(p.hp)}\u00a0Leben · ${Math.floor(G.pts)}\u00a0${Math.floor(G.pts) === 1 ? 'Punkt' : 'Punkte'} · ${G.kills}\u00a0Kills`
+  $('nums').textContent = `Knacks · ${Math.ceil(p.hp)}\u00a0Leben · ${Math.floor(G.pts)}\u00a0${Math.floor(G.pts) === 1 ? 'Punkt' : 'Punkte'} · ${G.kills}\u00a0Kills`
   const left = (G.phase === 'pause' ? 0 : G.left) + (S.BOSS_FROM - 1 - G.wave) * S.WAVE_T, nr = G.wave - S.BOSS_FROM + 1
   $('clock').textContent = nr > 0 ? (G.wave === S.WAVES ? 'Endboss' : `Boss ${nr} von ${S.BOSSES.length}`) : mmss(left); $('waveLbl').textContent = `${nr > 0 ? '' : 'bis zum ersten Boss · '}Welle ${G.wave}/${S.WAVES}`
   $('bossbar').hidden = !G.boss; if (G.boss) $('bossName').textContent = S.BOSSES[G.boss.tier].name; if (G.boss) $('bosshp').style.width = Math.max(0, G.boss.hp / G.boss.max * 100) + '%'
