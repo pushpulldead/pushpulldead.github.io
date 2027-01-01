@@ -142,9 +142,10 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
   <div class="row"><button id="bReset">Alles löschen</button><button id="bReset2" class="go" hidden>Wirklich löschen</button></div>
 </div></section>
 
-<script src="skills.js?v=b42f316"></script>
-<script src="sim.js?v=b42f316"></script>
-<script src="figuren.js?v=b42f316"></script>
+<script src="skills.js?v=a9f4c25"></script>
+<script src="sim.js?v=a9f4c25"></script>
+<script src="figuren.js?v=a9f4c25"></script>
+<script src="gym.js?v=a9f4c25"></script>
 <script>
 {
 const $ = id => document.getElementById(id), S = window.Sim, K = window.Skills, TAU = Math.PI * 2, INK = '#1b1412'
@@ -285,7 +286,7 @@ function title() {
 function begin() {
   audio()
   run = S.newRun(sv.lv, sv.load); motion = newMotion(); treeT = 0; paused = false; parts = []; pops = []; talk = []; joy = stick = mouse = pull = specAim = shot = null; tap.fire = false; endT = 0; tap.dodge = tap.s1 = tap.s2 = false
-  dg.drawImage(room, -M, -M)
+  layRoom(dg)
   $('shop').hidden = true
   actBtns()
   show(''); banner('Welle 1', 'Überlebe bis Sonnenaufgang'); sfx('wave')
@@ -414,65 +415,18 @@ $('items').addEventListener('click', e => { const b = e.target.closest('button')
 
 // ---------- Zeichnen: Figuren ----------
 const ink = (c, w = 2.6) => { c.strokeStyle = INK; c.lineWidth = w; c.lineJoin = c.lineCap = 'round' }
-function limb(c, pts, w, col) {
-  c.lineCap = c.lineJoin = 'round'; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y))
-  c.strokeStyle = INK; c.lineWidth = w + 4.5; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke()
-}
 const blob = (c, x, y, rx, ry, col) => { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fillStyle = col; c.fill(); ink(c); c.stroke() }
 function poly(c, p, col) { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fillStyle = col; c.fill(); ink(c); c.stroke() }
-function weapon(c, x, y, id, k = 1) {
-  if (k !== 1) { c.save(); c.translate(x, y); c.scale(k, k); weapon(c, 0, 0, id); return c.restore() }
-  if (id === 'kurz') { limb(c, [[x - 7, y], [x + 7, y]], 3, '#ccc'); for (const s of [-8, 8]) { c.fillStyle = '#4a4d55'; c.fillRect(x + s - 3, y - 6, 6, 12); ink(c, 2); c.strokeRect(x + s - 3, y - 6, 6, 12) } }
-  if (id === 'lang') { limb(c, [[x - 34, y], [x + 34, y]], 3.4, '#ddd'); for (const s of [-30, 30]) { c.fillStyle = '#e3262e'; c.fillRect(x + s - 4, y - 14, 8, 28); ink(c, 2.2); c.strokeRect(x + s - 4, y - 14, 8, 28) } }
-}
-// Eine Figur für alle: o.w Breite, o.arm Armdicke, o.leg Beindicke, h Höhe. Ursprung zwischen den Füßen.
-function figure(c, o) {
-  const { w, arm, leg, skin, shirt, pants } = o, d = o.dir || 1, s = o.walk ? Math.sin(o.t * 11) : 0, bob = Math.abs(s) * 2, hip = -19 - leg * .4, sh = hip - 20 - (o.tall || 0), pun = o.punch || 0
-  c.fillStyle = 'rgba(27,20,18,.28)'; c.beginPath(); c.ellipse(0, 0, w + 7, 6, 0, 0, TAU); c.fill()
-  c.save(); if (o.lean) c.rotate(o.lean); c.translate(0, -bob); c.scale(d, 1)
-  limb(c, [[-w * .4, hip], [-w * .45 - s * 6, -3 + bob]], leg, pants); limb(c, o.kick ? [[w * .4, hip], [w * .4 + 30 * o.kick, hip - 4]] : [[w * .4, hip], [w * .45 + s * 6, -3 + bob]], leg, pants)
-  const ay = sh + 5, back = o.reachArms ? [[-w, ay], [w * .3, ay + 5], [w + 13, ay + 1 + s * 2]] : o.flex ? [[-w, ay], [-w - 12, ay + 2], [-w - 9, ay - 13]] : [[-w, ay], [-w - 5, ay + 11], [-w + 3 + (o.side ? pun * 26 : 0), ay + 17 - (o.side ? pun * 15 : 0)]]
-  limb(c, back, arm, skin)
-  poly(c, [[-w - 1, sh], [w + 1, sh], [w * .62, hip + 2], [-w * .62, hip + 2]], shirt)
-  if (o.logo) { c.fillStyle = o.logo; c.fillRect(-w * .45, sh + 7, w * .9, 3.4) }
-  const hy = sh - 9
-  blob(c, 1, hy, 9.5, 10.5, skin)
-  if (o.head) o.head(c, hy)
-  c.fillStyle = '#fff'; for (const x of [1, 7]) { c.beginPath(); c.arc(x, hy - 1, 2.9, 0, TAU); c.fill(); ink(c, 1.2); c.stroke() }
-  c.fillStyle = o.eye || INK; for (const x of [1.8, 7.8]) { c.beginPath(); c.arc(x, hy - 1, 1.3, 0, TAU); c.fill() }
-  ink(c, 1.9); c.beginPath(); if (o.angry) { c.moveTo(-2, hy - 6); c.lineTo(3, hy - 4); c.moveTo(10, hy - 6); c.lineTo(6, hy - 4) } c.moveTo(1, hy + 5.4); c.lineTo(8, hy + (o.angry ? 4.6 : 5.4)); c.stroke()
-  const front = o.reachArms ? [[w, ay], [w + 8, ay + 4], [w + 18, ay - 3 - s * 2]] : o.flex ? [[w, ay], [w + 12, ay + 2], [w + 9, ay - 13]] : [[w, ay], [w + 6 + (o.side ? 0 : pun * 7), ay + 10 - (o.side ? 0 : pun * 8)], [w + 1 + (o.side ? 0 : pun * 30), ay + 17 - (o.side ? 0 : pun * 17)]]
-  limb(c, front, arm, skin)
-  const hand = front[2]
-  if (o.weapon) weapon(c, hand[0] + (o.weapon === 'lang' ? -w * .5 : 0), hand[1], o.weapon, o.wk)
-  if (o.after) o.after(c, { w, sh, hip, hand, ay })
-  c.restore()
-}
-const { hero, zombie, guardArc, strap, newMotion, track } = window.Figuren
+const { hero, zombie, drawHelper, guardArc, strap, newMotion, track } = window.Figuren, GYM = window.Gym
 let motion = newMotion()
 
 // ---------- Zeichnen: Gym ----------
-const room = document.createElement('canvas'), M = 90; room.width = S.W + M * 2; room.height = S.H + M * 2
-{
-  const c = room.getContext('2d'); c.translate(M, M)
-  c.fillStyle = '#7d2f35'; c.fillRect(-M, -M, S.W + 2 * M, S.H + 2 * M)
-  c.fillStyle = '#a9cdbd'; c.fillRect(0, 0, S.W, S.H)
-  ink(c, 1.5); c.strokeStyle = 'rgba(27,20,18,.13)'
-  for (let x = 0; x <= S.W; x += 75) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, S.H); c.stroke() } for (let y = 25; y <= S.H; y += 75) { c.beginPath(); c.moveTo(0, y); c.lineTo(S.W, y); c.stroke() }
-  const mat = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); ink(c, 4); c.strokeRect(x, y, w, h) }
-  mat(510, 285, 480, 380, '#5f978f'); c.lineWidth = 5; c.strokeStyle = '#fff6df'; c.beginPath(); c.arc(S.W / 2, S.H / 2, 120, 0, TAU); c.stroke()
-  c.fillStyle = '#fff6df'; c.font = '86px Impact,sans-serif'; c.textAlign = 'center'; c.fillText('GYM', S.W / 2, S.H / 2 + 31)
-  for (const [x, y] of [[90, 90], [1210, 90], [90, 690], [1210, 690]]) mat(x, y, 200, 170, '#e8b95a')
-  // Wände mit Türen, Spiegeln und Hantelregalen
-  ink(c, 8); c.strokeRect(0, 0, S.W, S.H)
-  c.fillStyle = '#c9e4ee'; for (const x of [70, 330, 930, 1190]) { c.fillRect(x, -72, 230, 54); ink(c, 4); c.strokeRect(x, -72, 230, 54); c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.moveTo(x + 40, -28); c.lineTo(x + 75, -62); c.moveTo(x + 62, -28); c.lineTo(x + 97, -62); c.stroke() }
-  for (const x of [120, 400, 960, 1240]) for (let i = 0; i < 5; i++) { c.save(); c.translate(x + i * 34, S.H + 36); weapon(c, 0, 0, 'kurz'); c.restore() }
-  for (const [x, y, w, h] of [[S.W / 2 - 100, -M, 200, M], [S.W / 2 - 100, S.H, 200, M], [-M, S.H / 2 - 100, M, 200], [S.W, S.H / 2 - 100, M, 200]]) { c.fillStyle = '#2a2233'; c.fillRect(x, y, w, h); ink(c, 7); c.strokeRect(x, y, w, h) }
-  c.fillStyle = '#ffcc2b'; c.font = '34px Impact,sans-serif'; c.fillText('EINGANG', S.W / 2, -40)
-}
-// Boden samt Blutflecken als ein Bild, das spart beim Zeichnen. Die Wände bleiben sauber.
-const floor = document.createElement('canvas'); floor.width = room.width; floor.height = room.height
-const dg = floor.getContext('2d', { alpha: false }); dg.drawImage(room, 0, 0); dg.translate(M, M); dg.beginPath(); dg.rect(0, 0, S.W, S.H); dg.clip()
+// Der Boden samt Blutflecken ist ein Bild, das spart beim Zeichnen. Blut kommt nur auf die Lauffläche
+const M = 150, SHARP = 1.5, room = document.createElement('canvas'), floor = document.createElement('canvas')
+room.width = floor.width = (S.W + M * 2) * SHARP; room.height = floor.height = (S.H + M * 2) * SHARP
+{ const c = room.getContext('2d'); c.scale(SHARP, SHARP); c.translate(M, M); GYM.paintRoom(c, S.W, S.H, M) }
+const layRoom = c => c.drawImage(room, -M, -M, S.W + M * 2, S.H + M * 2)
+const dg = floor.getContext('2d', { alpha: false }); dg.scale(SHARP, SHARP); dg.translate(M, M); layRoom(dg); dg.beginPath(); dg.rect(0, 0, S.W, S.H); dg.clip()
 
 let VW = 0, VH = 0, dpr = 1
 function size() { dpr = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = VW * dpr; cv.height = VH * dpr }
@@ -511,33 +465,16 @@ function events() {
   run.ev.length = 0
 }
 
-// Was von einer Falle am Boden liegt; Blässe heißt: lädt noch
-function trapFloor(c, t) {
-  c.save(); c.translate(t.x, t.y); if (t.on <= 0 && t.cd > .4) c.globalAlpha = .5
-  if (t.type === 'band') { c.fillStyle = '#2b2e36'; c.fillRect(-58, -34, 116, 68); ink(c, 4); c.strokeRect(-58, -34, 116, 68); c.strokeStyle = '#6b6f78'; c.lineWidth = 4; for (let i = 0; i < 6; i++) { const x = -54 + (i * 20 + T * 160) % 112; c.beginPath(); c.moveTo(x, -28); c.lineTo(x, 28); c.stroke() } }
-  if (t.type === 'fall') { c.setLineDash([14, 10]); c.lineWidth = 5; c.strokeStyle = '#e3262e'; c.beginPath(); c.arc(0, 0, t.r, 0, TAU); c.stroke(); c.setLineDash([]); if (t.on > 0) { c.fillStyle = 'rgba(27,20,18,.35)'; c.beginPath(); c.arc(0, 0, t.r * (1 - t.on), 0, TAU); c.fill() } }
-  if (t.type === 'box' && t.on > 0) { c.lineWidth = 6; c.strokeStyle = '#ffcc2b'; for (const k of [0, .5]) { const q = (T * 1.5 + k) % 1; c.globalAlpha = 1 - q; c.beginPath(); c.arc(0, 0, 30 + q * 130, 0, TAU); c.stroke() } }
-  c.restore()
-}
-// Was hochsteht und sich mit den Figuren überdecken kann
-function trapTall(c, t) {
-  if (t.on <= 0 && t.cd > .4) c.globalAlpha = .55
-  if (t.type === 'seil') { for (const x of [-t.r, t.r]) limb(c, [[x, 0], [x, -46]], 6, '#6b6f78'); limb(c, [[-t.r, -13], [t.r, -13 + Math.sin(T * 9) * 1.5]], 3, '#ffcc2b') }
-  if (t.type === 'box') { const j = t.on > 0 ? Math.abs(Math.sin(T * 14)) * 5 : 0; c.fillStyle = '#23262d'; c.fillRect(-27, -40 - j, 54, 40 + j); ink(c, 4); c.strokeRect(-27, -40 - j, 54, 40 + j); for (const x of [-13, 13]) { blob(c, x, -19, 9 + j * .5, 9 + j * .5, '#d9527e'); blob(c, x, -19, 3, 3, '#fff') } }
-  if (t.type === 'fall') { const y = t.on > 0 ? -190 * Math.min(1, t.on * 2) : t.cd > 6.5 ? 0 : -190; c.globalAlpha *= y === -190 ? .8 : 1; weapon(c, 0, y - 14, 'lang', 1.8) }
-  if (t.type === 'magnesia') { if (t.on > 0) { c.globalAlpha = .62; c.fillStyle = '#fff'; for (let i = 0; i < 9; i++) { const a = i * 2.4 + T * .4, d = i ? t.r * .62 : 0; c.beginPath(); c.arc(Math.cos(a) * d, -14 + Math.sin(a) * d * .8, t.r * .42, 0, TAU); c.fill() } } else { blob(c, 0, -12, 17, 13, '#fff'); poly(c, [[-9, -22], [9, -22], [5, -30], [-5, -30]], '#dfe6ee') } }
-  c.globalAlpha = 1
-}
 function world(G, cx, cy, sc) {
   const c = g
   c.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * (VW / 2 - cx * sc), dpr * (VH / 2 - cy * sc))
-  c.drawImage(floor, -M, -M)
+  c.drawImage(floor, -M, -M, S.W + M * 2, S.H + M * 2)
   const p = G.p
-  for (const t of G.traps) trapFloor(c, t)
+  for (const t of G.traps) GYM.trapFloor(c, t, T)
   const b = G.boss
   if (b && b.state === 'slamWind') { c.fillStyle = 'rgba(227,38,46,.32)'; c.beginPath(); c.ellipse(b.x, b.y, 165, 165, 0, 0, TAU); c.fill(); ink(c, 4); c.strokeStyle = '#e3262e'; c.stroke() }
   if (b && b.state === 'chargeWind') { c.save(); c.translate(b.x, b.y); c.rotate(b.ca); c.fillStyle = 'rgba(227,38,46,.32)'; c.fillRect(0, -b.r - 2, 1600, b.r * 2 + 4); c.restore() }
-  for (const o of G.drops) { c.save(); c.translate(o.x, o.y - 6 + Math.sin(T * 5 + o.x) * 2); c.rotate(-.3); c.fillStyle = '#8a5a34'; c.fillRect(-11, -5, 22, 10); ink(c, 2.6); c.strokeRect(-11, -5, 22, 10); c.fillStyle = '#ffcc2b'; c.fillRect(-4, -5, 9, 10); c.restore() }
+  for (const o of G.drops) { c.save(); c.translate(o.x, o.y - 6 + Math.sin(T * 5 + o.x) * 2); c.rotate(-.3); GYM.riegel(c); c.restore() }
   for (const z of G.zs) if (z.type === 'rentner' && z.wind > 0) { c.fillStyle = 'rgba(227,38,46,.24)'; c.beginPath(); c.arc(z.x, z.y, S.Z.rentner.cane, 0, TAU); c.fill() }
   if (!G.over) { c.lineWidth = 5; c.strokeStyle = '#ffcc2b'; c.beginPath(); c.ellipse(p.x, p.y, 30, 15, 0, 0, TAU); c.stroke() }
   if (!G.over && G.phase === 'wave') { // Zielkegel
@@ -546,21 +483,20 @@ function world(G, cx, cy, sc) {
       c.strokeStyle = '#e3262e'; c.lineWidth = 4; for (const z of pull?.a != null ? S.inCone(G, q.a, q.r, q.arc) : S.targets(G, q.a)) { c.beginPath(); c.ellipse(z.x, z.y, z.r + 7, z.r * .6 + 4, 0, 0, TAU); c.stroke() } } // rot: wird getroffen
   }
   // Alles mit Höhe nach y sortiert
-  const L = [...G.zs.map(z => [z.y, () => { zombie(c, z, T); if (z.type === 'curl' && z.stun <= 0) guardArc(c, z) }, z]), ...G.traps.map(t => [t.y + (t.type === 'magnesia' ? t.r : 0), () => trapTall(c, t), t])]
+  const L = [...G.zs.map(z => [z.y, () => { zombie(c, z, T); if (z.type === 'curl' && z.stun <= 0) guardArc(c, z) }, z]), ...G.traps.map(t => [GYM.trapY(t), () => GYM.trapTall(c, t, T), t])]
   for (const o of G.fly) if (o.kind === 'body' && o.z.hp <= 0) L.push([o.y, () => { c.translate(0, -24); c.rotate(T * 16); c.translate(0, 24); zombie(c, { ...o.z, wind: 0, stun: 1, flash: 0 }, T) }, o])
-  if (G.over !== 'dead') for (const q of S.bells(G)) L.push([q.y, () => { const k = q.r / 17; blob(c, 0, -14 * k, 12 * k, 12 * k, '#23262d'); ink(c, 5 * k); c.beginPath(); c.arc(0, -27 * k, 7 * k, Math.PI * .9, Math.PI * 2.1); c.stroke(); c.fillStyle = '#ffcc2b'; c.fillRect(-7 * k, -17 * k, 14 * k, 5 * k) }, q])
+  if (G.over !== 'dead') for (const q of S.bells(G)) L.push([q.y, () => { c.scale(q.r / 17, q.r / 17); GYM.kettlebell(c) }, q])
   if (!(G.over === 'dead')) L.push([p.y, () => { if (p.inv > 0 && p.inv < .5 && Math.sin(T * 45) > .2) c.globalAlpha = .45; hero(c, G.s, { ...track(motion, p, T), t: T, side: p.side, kick: p.kicking > 0 ? 1 - p.kicking / .25 : 0, boost: p.boost > 0 }); c.globalAlpha = 1 }, p])
   G.buddies.forEach((q, i) => L.push([q.y, () => {
-    const pal = q.kind === 'kumpel', col = pal ? '#2f6fde' : ['#1fa37a', '#d9527e', '#f08a1d'][i % 3]
-    figure(c, { w: pal ? 11 : 9, arm: pal ? 5 + G.s.buddy * 2 : 4, leg: pal ? 8 : 6, skin: pal ? '#a86b43' : '#f3bd92', shirt: col, pants: '#23262d', logo: '#fff', dir: q.dir, t: T + i, walk: q.moving, lean: q.rest ? .35 : 0, punch: q.swing > 0 ? 1 : 0, head: (c, y) => { c.fillStyle = col; c.fillRect(-9, y - 11, 19, 7); c.fillRect(6, y - 7, 11, 3); ink(c, 2); c.strokeRect(-9, y - 11, 19, 7) } })
-    if (q.rest) { c.font = '700 15px "Barlow Semi Condensed",sans-serif'; c.textAlign = 'center'; ink(c, 5); c.strokeText('Kurz Pause …', 0, -76); c.fillStyle = '#fff'; c.fillText('Kurz Pause …', 0, -76) }
+    drawHelper(c, q, T, G.s.buddy, i - (G.s.buddy ? 1 : 0))
+    if (q.rest) { c.font = '700 15px "Barlow Semi Condensed",sans-serif'; c.textAlign = 'center'; ink(c, 5); c.strokeText('Kurz Pause …', 0, -98); c.fillStyle = '#fff'; c.fillText('Kurz Pause …', 0, -98) }
   }, q]))
   L.sort((a, b) => a[0] - b[0])
   for (const [, f, o] of L) { c.save(); c.translate(o.x, o.y); f(); c.restore() }
   if (p.swing > 0 && !G.over) { const w = S.weapon(G), r = w.range * G.s.reach; c.globalAlpha = p.swing / .18 * .8; c.strokeStyle = '#fff'; c.lineWidth = w.n > 9 ? 15 : 9; c.lineCap = 'round'; c.beginPath(); c.arc(p.x, p.y, r - c.lineWidth / 2, p.face - w.arc, p.face + w.arc); c.stroke(); c.globalAlpha = 1 }
   if (!G.over && G.zs.length > 12) poly(c, [[p.x - 10, p.y - 92], [p.x + 10, p.y - 92], [p.x, p.y - 78]], '#ffcc2b') // Pfeil, damit man sich in der Horde findet
-  for (const o of G.fly) if (o.kind === 'plate') { c.save(); c.translate(o.x, o.y - 18); c.rotate(T * 20); blob(c, 0, 0, 19, 19, '#e3262e'); blob(c, 0, 0, 5, 5, '#ddd'); c.fillStyle = '#fff'; c.fillRect(9, -2, 6, 4); c.restore() }
-  for (const o of G.shots) if (o.by) { c.save(); c.translate(o.x, o.y); c.rotate(T * 14); strap(c, 1.3); c.restore() } else blob(c, o.x, o.y, 7, 7, '#c9a06b')
+  for (const o of G.fly) if (o.kind === 'plate') { c.save(); c.translate(o.x, o.y - 18); c.rotate(T * 20); GYM.plate(c); c.restore() }
+  for (const o of G.shots) if (o.by) { c.save(); c.translate(o.x, o.y); c.rotate(T * 14); strap(c, 1.3); c.restore() } else { c.save(); c.translate(o.x, o.y); c.rotate(Math.atan2(o.vy, o.vx)); GYM.spucke(c); c.restore() }
   for (const q of parts) { c.fillStyle = q.col; c.beginPath(); c.arc(q.x, q.y - q.z, q.r, 0, TAU); if (q.gib) { ink(c, 3); c.stroke() } c.fill() }
   c.textAlign = 'center'
   for (const q of talk) { c.font = '700 15px "Barlow Semi Condensed",sans-serif'; const w = c.measureText(q.s).width + 16, y = q.z.y - q.z.r * 2 - 56; c.fillStyle = '#fff'; c.fillRect(q.z.x - w / 2, y - 16, w, 23); ink(c, 2.6); c.strokeRect(q.z.x - w / 2, y - 16, w, 23); c.fillStyle = INK; c.fillText(q.s, q.z.x, y) }
