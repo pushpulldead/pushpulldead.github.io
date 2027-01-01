@@ -42,7 +42,7 @@ const Z = {
 const BOSSES = [
   { name: 'Der Vorsatz', hint: 'Lock ihn in die Wand, dann knicken seine Beinchen ein', hp: 15000, speed: 95, dmg: 34, r: 48, charge: 640 },
   { name: 'Der Jahresvertrag', hint: 'Schneller, zäher und nicht kündbar', hp: 20000, speed: 102, dmg: 38, r: 52, charge: 700 },
-  { name: 'Der innere Schweinehund', hint: 'Der letzte. Besieg ihn, dann geht die Sonne auf', hp: 27000, speed: 110, dmg: 42, r: 58, charge: 760 },
+  { name: 'Thomas', hint: 'Weich seinen Zughilfen aus, sonst zieht er dich ran', hp: 27000, speed: 110, dmg: 42, r: 72, charge: 760, straps: 3 },
 ]
 const PER_WAVE = [56, 74, 92, 112, 134, 165, 200, 130, 155, 180] // Zombies pro Minute
 const PTS_PER_WAVE = 3, KILLS_PER_PT = 48, MAX_ZS = 100
@@ -199,11 +199,15 @@ function stepBoss(G, z, dt) {
   if (z.state === 'chase') {
     z.face = a; z.dir = Math.cos(a) < 0 ? -1 : 1
     z.x += Math.cos(a) * z.speed * rage * dt; z.y += Math.sin(a) * z.speed * rage * dt
-    if (z.st <= 0) { z.state = dist(z, p) < 170 ? 'slamWind' : 'chargeWind'; z.st = z.state === 'slamWind' ? .95 : .85; z.ca = a; G.ev.push({ t: 'warn', x: z.x, y: z.y }) }
+    if (z.st <= 0) { z.state = dist(z, p) < 170 ? 'slamWind' : BOSSES[z.tier].straps && (z.threw = !z.threw) ? 'throwWind' : 'chargeWind'; z.st = z.state === 'slamWind' ? .95 : .85; z.ca = a; G.ev.push({ t: 'warn', x: z.x, y: z.y }) }
   } else if (z.state === 'slamWind' && z.st <= 0) {
     G.ev.push({ t: 'slam', x: z.x, y: z.y })
     if (dist(z, p) < 165) hitPlayer(G, z.dmg, z, 520)
     z.state = 'chase'; z.st = 2.6 / rage
+  } else if (z.state === 'throwWind' && z.st <= 0) { // Fächer aus Zughilfen, in der zweiten Hälfte zwei mehr
+    const n = BOSSES[z.tier].straps + (rage > 1 ? 2 : 0); z.face = a; z.dir = Math.cos(a) < 0 ? -1 : 1; G.ev.push({ t: 'throw' })
+    for (let i = 0; i < n; i++) { const q = a + (i - (n - 1) / 2) * .28; G.shots.push({ x: z.x + Math.cos(q) * z.r, y: z.y - 18 + Math.sin(q) * z.r, vx: Math.cos(q) * 430, vy: Math.sin(q) * 430, life: 2.4, d: z.dmg * .6, by: z }) }
+    z.state = 'chase'; z.st = 1.8 / rage
   } else if (z.state === 'chargeWind' && z.st <= 0) { z.state = 'charge'; z.st = 2.5 } else if (z.state === 'charge') {
     z.x += Math.cos(z.ca) * z.charge * dt; z.y += Math.sin(z.ca) * z.charge * dt
     if (dist(z, p) < z.r + p.r + 6) hitPlayer(G, z.dmg, z, 700)
@@ -392,7 +396,7 @@ function step(G, dt, inp) {
     if (q < r * r && q > .01) { const l = Math.sqrt(q), o = (r - l) / l * .25, hu = u.type === 'boss' ? 0 : 1, hv = v.type === 'boss' ? 0 : 1; u.x -= dx * o * hu; u.y -= dy * o * hu; v.x += dx * o * hv; v.y += dy * o * hv }
   }
   // --- Alles, was fliegt ---
-  for (const o of G.shots) { o.x += o.vx * dt; o.y += o.vy * dt; o.life -= dt; if (Math.hypot(o.x - p.x, o.y - p.y + 18) < 24 && p.inv <= 0) { hitPlayer(G, o.d, o, 60); o.life = 0 } }
+  for (const o of G.shots) { o.x += o.vx * dt; o.y += o.vy * dt; o.life -= dt; if (Math.hypot(o.x - p.x, o.y - p.y + 18) < 24 && p.inv <= 0) { if (o.by) hitPlayer(G, o.d, o.by, -1100); else hitPlayer(G, o.d, o, 60); o.life = 0 } }
   for (const o of [...G.fly]) {
     o.x += o.vx * dt; o.y += o.vy * dt; o.life -= dt
     if (o.x < 20 || o.x > W - 20 || o.y < 20 || o.y > H - 20) { o.x = clamp(o.x, 20, W - 20); o.y = clamp(o.y, 20, H - 20); o.life = Math.min(o.life, 0) }

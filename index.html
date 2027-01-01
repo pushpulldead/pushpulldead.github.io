@@ -467,6 +467,19 @@ function granny(c, y) { // Schiebermütze, graue Haare, Brille
   blob(c, -8, y + 1, 3.4, 5, '#e6e6e6'); poly(c, [[-9, y - 6], [-7, y - 12], [6, y - 13], [16, y - 6]], '#7a6a55')
   ink(c, 1.8); for (const x of [1, 8.5]) { c.beginPath(); c.arc(x, y - 1, 4.4, 0, TAU); c.stroke() }
 }
+// Zughilfe: Schlaufe mit langem Band
+function strap(c, x, y, k = 1) { c.save(); c.translate(x, y); c.scale(k, k); for (const [w, col] of [[9, INK], [5, '#ffcc2b']]) { c.lineCap = 'round'; c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.ellipse(-8, 0, 9, 6, 0, 0, TAU); c.moveTo(1, 0); c.quadraticCurveTo(10, -7, 22, 1); c.stroke() } c.restore() }
+// Endboss: aufgepumpter Gartenzwerg mit Zipfelmütze und langem grauem Bart
+const thomas = z => ({ w: 31, arm: 23, leg: 13, tall: 14, shirt: '#2f6fde', pants: '#5b3e2a', logo: null,
+  head: (c, y) => { blob(c, -9, y + 1, 3.5, 5, '#8fb85a'); c.beginPath(); c.moveTo(-12, y - 5); c.quadraticCurveTo(-8, y - 32, -15, y - 50); c.quadraticCurveTo(9, y - 36, 14, y - 5); c.closePath(); c.fillStyle = '#e3262e'; c.fill(); ink(c); c.stroke() },
+  after: (c, q) => {
+    const y = q.sh - 9, n = q.hip + 1
+    c.fillStyle = '#23262d'; c.fillRect(-q.w * .64, n - 7, q.w * 1.28, 7); ink(c, 2); c.strokeRect(-q.w * .64, n - 7, q.w * 1.28, 7); c.fillStyle = '#ffcc2b'; c.fillRect(6, n - 8, 9, 9); c.strokeRect(6, n - 8, 9, 9)
+    c.beginPath(); c.moveTo(-9, y + 1); c.quadraticCurveTo(-19, y + 20, -9, y + 34); c.lineTo(-5, y + 31); c.lineTo(1, n + 7); c.lineTo(7, y + 32); c.lineTo(11, y + 35); c.quadraticCurveTo(22, y + 18, 12, y + 1); c.quadraticCurveTo(2, y + 7, -9, y + 1); c.fillStyle = '#b9bdc4'; c.fill(); ink(c); c.stroke()
+    c.strokeStyle = '#7d828c'; c.lineWidth = 1.6; for (const x of [-7, 1, 9]) { c.beginPath(); c.moveTo(x, y + 12); c.quadraticCurveTo(x - 3, y + 20, x * .7, y + 28); c.stroke() }
+    blob(c, -1, y + 5, 6, 3, '#d3d6db'); blob(c, 9, y + 5, 6, 3, '#d3d6db'); blob(c, 5, y + 2, 3.4, 3, '#a7c96a')
+    if (z.state === 'throwWind') for (const x of [-q.w - 9, q.w + 9]) strap(c, x, q.ay - 18, .8)
+  } })
 function zombie(c, z, t) {
   const col = i => HATS[Math.floor(z.id * 97 + i) % 4], base = { dir: z.dir, t: t + z.id * 9, walk: !(z.stun > 0) && z.wind <= 0, reachArms: true, skin: z.flash > 0 ? '#fff' : '#8fb85a', eye: '#c0141c', lean: z.wind > 0 ? -z.dir * .22 : z.stun > 0 ? Math.sin(t * 20) * .12 : 0 }
   const D = {
@@ -480,9 +493,9 @@ function zombie(c, z, t) {
     spuck: { w: 9, arm: 5, leg: 6, shirt: '#e8dcb8', pants: '#6b4a2e', skin: z.flash > 0 ? '#fff' : '#a7c96a', after: (c, q) => { poly(c, [[q.hand[0] - 4, q.hand[1] - 9], [q.hand[0] + 6, q.hand[1] - 9], [q.hand[0] + 5, q.hand[1] + 7], [q.hand[0] - 3, q.hand[1] + 7]], '#8a5a34') } },
     curl: { w: 12, arm: 11, leg: 5, shirt: '#1f7a6d', pants: '#333', angry: true, reachArms: false, flex: true, after: (c, q) => { weapon(c, q.w + 10, q.ay - 15, 'kurz'); if (!(z.stun > 0)) { ink(c, 4); c.strokeStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(0, q.ay + 6, q.w + 22, -.9, .9); c.stroke() } } },
     influ: { w: 8, arm: 4.5, leg: 5, shirt: '#ffffff', pants: '#d9527e', after: (c, q) => { const x = q.hand[0] + 4, y = q.hand[1] - 14; limb(c, [[q.hand[0], q.hand[1]], [x, y + 8]], 2, '#555'); c.lineWidth = 9; c.strokeStyle = INK; c.beginPath(); c.arc(x, y, 9, 0, TAU); c.stroke(); c.lineWidth = 5; c.strokeStyle = '#fff8c9'; c.stroke() } },
-    boss: { w: 30, arm: 19, leg: 5, tall: 18, shirt: ['#ffcc2b', '#2f6fde', '#23262d'][z.tier], pants: ['#23262d', '#fff6df', '#8b2fd6'][z.tier], logo: '#e3262e', angry: true, head: hat(['#e3262e', '#ffcc2b', '#8b2fd6'][z.tier]) },
+    boss: { w: 30, arm: 19, leg: 5, tall: 18, shirt: ['#ffcc2b', '#2f6fde'][z.tier], pants: ['#23262d', '#fff6df'][z.tier], logo: '#e3262e', angry: true, head: hat(['#e3262e', '#ffcc2b'][z.tier]), ...(z.tier === 2 && thomas(z)) },
   }[z.type]
-  if (z.type === 'boss') { c.scale(z.r / 29, z.r / 29); base.walk = z.state === 'chase' || z.state === 'charge'; base.lean = z.state === 'down' ? z.dir * 1.1 : z.state.endsWith('Wind') ? -z.dir * .25 : z.state === 'charge' ? z.dir * .35 : 0; D.reachArms = z.state === 'charge'; D.flex = z.state === 'slamWind' }
+  if (z.type === 'boss') { c.scale(z.r / 29, z.r / 29); base.walk = z.state === 'chase' || z.state === 'charge'; base.lean = z.state === 'down' ? z.dir * 1.1 : z.state.endsWith('Wind') ? -z.dir * .25 : z.state === 'charge' ? z.dir * .35 : 0; D.reachArms = z.state === 'charge'; D.flex = z.state === 'slamWind' || z.state === 'throwWind' }
   figure(c, { ...base, ...D })
 }
 
@@ -595,7 +608,7 @@ function world(G, cx, cy, sc) {
   if (p.swing > 0 && !G.over) { const w = S.weapon(G), r = w.range * G.s.reach; c.globalAlpha = p.swing / .18 * .8; c.strokeStyle = '#fff'; c.lineWidth = w.n > 9 ? 15 : 9; c.lineCap = 'round'; c.beginPath(); c.arc(p.x, p.y, r - c.lineWidth / 2, p.face - w.arc, p.face + w.arc); c.stroke(); c.globalAlpha = 1 }
   if (!G.over && G.zs.length > 12) poly(c, [[p.x - 10, p.y - 92], [p.x + 10, p.y - 92], [p.x, p.y - 78]], '#ffcc2b') // Pfeil, damit man sich in der Horde findet
   for (const o of G.fly) if (o.kind === 'plate') { c.save(); c.translate(o.x, o.y - 18); c.rotate(T * 20); blob(c, 0, 0, 19, 19, '#e3262e'); blob(c, 0, 0, 5, 5, '#ddd'); c.fillStyle = '#fff'; c.fillRect(9, -2, 6, 4); c.restore() }
-  for (const o of G.shots) blob(c, o.x, o.y, 7, 7, '#c9a06b')
+  for (const o of G.shots) if (o.by) { c.save(); c.translate(o.x, o.y); c.rotate(T * 14); strap(c, -5, 0, 1.3); c.restore() } else blob(c, o.x, o.y, 7, 7, '#c9a06b')
   for (const q of parts) { c.fillStyle = q.col; c.beginPath(); c.arc(q.x, q.y - q.z, q.r, 0, TAU); if (q.gib) { ink(c, 3); c.stroke() } c.fill() }
   c.textAlign = 'center'
   for (const q of talk) { c.font = '700 15px "Barlow Semi Condensed",sans-serif'; const w = c.measureText(q.s).width + 16, y = q.z.y - q.z.r * 2 - 56; c.fillStyle = '#fff'; c.fillRect(q.z.x - w / 2, y - 16, w, 23); ink(c, 2.6); c.strokeRect(q.z.x - w / 2, y - 16, w, 23); c.fillStyle = INK; c.fillText(q.s, q.z.x, y) }
