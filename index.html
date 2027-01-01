@@ -115,7 +115,7 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
 <section id="title" class="scr pad">
   <div><h1><span>Push</span> <span>Pull</span> <span>Dead</span></h1><p class="sub">1. Januar, 0:00 Uhr. Die guten Vorsätze sind da. Und sie haben Hunger.</p></div>
   <div>
-    <div class="row"><button class="go" id="bPlay">Nacht starten</button><button class="yel" id="bTree">Skilltree</button><button id="bSave">Spielstand</button><button id="bSnd"></button><button id="bMus"></button><claude-share hidden><button>Teilen</button></claude-share></div>
+    <div class="row"><button class="go" id="bPlay">Nacht starten</button><button class="yel" id="bTree">Skilltree</button><button id="bSave">Spielstand</button><button id="bSnd"></button><button id="bMus"></button><button class="full" hidden>Vollbild</button><claude-share hidden><button>Teilen</button></claude-share></div>
     <p class="how" id="how"></p>
   </div>
 </section>
@@ -128,7 +128,7 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
   <div id="info" class="pad"><div><h3 id="iName"></h3><p id="iText"></p></div><button id="bLearn" class="yel"></button></div>
 </section>
 
-<section id="pause" class="scr pad card" hidden><div class="box"><h2>Satzpause</h2><p>Das Spiel wartet auf dich.</p><div class="row"><button class="go" id="bResume">Weiter</button><button id="bGive">Nacht aufgeben</button></div><p>Wenn du aufgibst, bekommst du trotzdem Skillpunkte für die geschafften Wellen.</p></div></section>
+<section id="pause" class="scr pad card" hidden><div class="box"><h2>Satzpause</h2><p>Das Spiel wartet auf dich.</p><div class="row"><button class="go" id="bResume">Weiter</button><button id="bGive">Nacht aufgeben</button><button class="full" hidden>Vollbild</button></div><p>Wenn du aufgibst, bekommst du trotzdem Skillpunkte für die geschafften Wellen.</p></div></section>
 
 <section id="end" class="scr pad card" hidden><div class="box"><h2 id="eT"></h2><p id="stat"></p><div class="grid"><canvas id="eC" width="440" height="520" aria-label="Deine Figur"></canvas><dl id="eL"></dl></div><div class="row"><button class="go" id="eTree">Skillpunkte ausgeben</button><button id="eAgain">Nochmal</button><button data-to="title">Menü</button></div></div></section>
 
@@ -404,6 +404,9 @@ $('bPlay').addEventListener('click', start); $('bGo').addEventListener('click', 
 $('bTree').addEventListener('click', openTree); $('eTree').addEventListener('click', openTree); $('bSave').addEventListener('click', () => show('save'))
 $('bSnd').addEventListener('click', () => { sv.snd = !sv.snd; store(); audio(); sfx('buy'); title() }); $('bMus').addEventListener('click', () => { sv.mus = !sv.mus; store(); title() })
 $('bPause').addEventListener('click', pause); $('bResume').addEventListener('click', resume); $('bGive').addEventListener('click', () => { run.over = 'quit'; paused = false; finish() }); $('bSkip').addEventListener('click', nextWave); $('bBack').addEventListener('click', nightTree)
+// Vollbild: iPhones können das nicht, dort bleibt der Knopf weg
+for (const b of document.querySelectorAll('.full')) { b.hidden = !document.fullscreenEnabled; b.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})) }
+document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; for (const b of document.querySelectorAll('.full')) b.textContent = on ? 'Vollbild aus' : 'Vollbild'; if (!on) pause() }) // Esc beendet nur das Vollbild, deshalb hier pausieren
 for (const b of document.querySelectorAll('[data-to]')) b.addEventListener('click', () => show(b.dataset.to))
 
 $('items').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b && run) { e.preventDefault(); putTrap(b.dataset.b) } })
