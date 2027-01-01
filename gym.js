@@ -125,6 +125,12 @@ function paintRoom(c, W, H, M) {
 const BELL = [part('M-22,-40 C-26,-72 26,-72 22,-40 L12,-38 C14,-56 -14,-56 -12,-38Z', '#565c69', [fl('M-26,-70 L-10,-70 L-14,-36 L-26,-36Z', '#33363d')]), part(ell(0, -22, 27, 25), '#3b3f48', [fl(ell(-14, -18, 20, 26), '#23262d'), fl(ell(8, -34, 9, 5), '#8a909c'), fl('M-16,-30 L16,-30 L16,-16 L-16,-16Z', '#ffcc2b'), text('KG', 0, -18, 13, INK)])]
 const DISC = [part(ell(0, 0, 38, 38), '#e3262e', [fl('M-40,10 C-20,40 20,40 40,6 L40,44 L-40,44Z', '#a5141c'), fl('M-30,-16 C-20,-34 10,-36 20,-28 C4,-28 -18,-22 -30,-16Z', '#ff8f86'), ln(ell(0, 0, 27, 27), 3, '#a5141c'), text('20', 0, -14, 15, '#fff'), text('KG', 0, 26, 12, '#fff')]), part(ell(0, 0, 9, 9), '#c9ccd4', [fl(ell(0, 0, 4, 4), INK)], 3.5)]
 const BAR = [part(round(-24, -11, 48, 22, 5), '#8a5a34', [fl('M-26,2 L26,2 L26,14 L-26,14Z', '#5f3a1e'), fl('M-20,-8 L16,-8 L16,-5 L-20,-5Z', '#b98352')]), part('M-28,-12 L4,-12 L9,-6 L4,0 L9,6 L4,12 L-28,12 L-23,6 L-28,0 L-23,-6Z', '#ffcc2b', [fl('M-30,3 L10,3 L10,14 L-30,14Z', '#d99a10'), text('PRO', -10, 5, 13, '#e3262e')], 3.5)]
+const PCS = [
+  [part('M-12,26 L12,26 L16,44 L-16,44Z', '#565c69'), part(round(-44, -36, 88, 64, 6), '#23262d', [fl(box(-37, -29, 74, 48), '#2f6fde'), fl('M-37,-29 L-10,-29 L-30,19 L-37,19Z', 'rgba(255,255,255,.2)'), text(':(', -14, 4, 30, '#fff'), ln('M6,-12 L28,-12 M6,-3 L28,-3 M6,6 L20,6', 3, '#cfe0ff'), fl(ell(38, 24, 2, 2), '#5df0a8')])],
+  [part(round(-28, -44, 56, 88, 6), '#33363d', [fl(box(-28, -44, 15, 88), '#1b1e25'), fl(box(-8, -36, 30, 9), '#565c69'), fl(box(-8, -23, 30, 5), '#565c69'), ln(ell(6, 14, 14, 14), 5, '#d9527e'), ln(ell(6, 14, 7, 7), 3, '#5df0a8'), fl(ell(18, -10, 3, 3), '#e3262e')])],
+  [part(round(-52, -18, 104, 38, 6), '#3b3f48', [fl(box(-52, 10, 104, 12), '#23262d'), fl([0, 1, 2].flatMap(j => Array.from({ length: 9 }, (_, i) => box(-46 + i * 10.4 + j * 1.5, -13 + j * 8.5, 7.6, 6))).join(' '), '#c9ccd4'), fl(box(-20, 12.5, 40, 5), '#c9ccd4'), fl(box(-46, -13, 7.6, 6) + box(38, -13, 7.6, 6), '#e3262e')])],
+  [part('M-44,8 L44,8 L54,28 L-54,28Z', '#8a909c', [fl('M-36,11 L36,11 L40,20 L-40,20Z', '#33363d')]), part(round(-42, -44, 84, 54, 5), '#8a909c', [fl(box(-36, -38, 72, 42), '#15181f'), text('GAME', 0, -18, 17, '#e3262e'), text('OVER', 0, -1, 17, '#e3262e')])],
+]
 const SPIT = [blobs([ell(0, 0, 14, 12), ell(-15, 3, 7, 6), ell(-25, 5, 4, 4)], '#a9753f'), fl(ell(4, -4, 5, 3), '#dcb07c'), fl(ell(-4, 5, 7, 3), '#7d5127')]
 const small = (c, key, list, k) => { c.save(); c.scale(k, k); put(c, resOf(c), key, list); c.restore() }
 
@@ -186,5 +192,5 @@ function trapTall(c, t, T) {
   }
   c.restore()
 }
-root.Gym = { paintRoom, trapFloor, trapTall, trapY, kettlebell: c => small(c, 'kettlebell', BELL, .46), plate: c => small(c, 'scheibe', DISC, .5), riegel: c => small(c, 'riegel', BAR, .48), spucke: c => small(c, 'spucke', SPIT, .55) }
+root.Gym = { paintRoom, trapFloor, trapTall, trapY, kettlebell: c => small(c, 'kettlebell', BELL, .46), plate: c => small(c, 'scheibe', DISC, .5), riegel: c => small(c, 'riegel', BAR, .48), spucke: c => small(c, 'spucke', SPIT, .55), computer: (c, n) => small(c, 'pc' + n, PCS[n], .5) }
 })(this)

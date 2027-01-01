@@ -40,9 +40,10 @@ const Z = {
 }
 // Wählbare Figuren: passiv ist die Fähigkeit, die von selbst wirkt
 const CHARS = {
-  knax: { name: 'KNAX', passiv: '', text: 'Der Allrounder. Seine eigene Fähigkeit kommt noch.' },
+  knax: { name: 'KNAX', passiv: 'Rage Quit', text: 'Unter 30 % Leben rastet er aus und schmeißt 5 Sekunden lang mit Computern um sich.' },
   luh: { name: 'Luh', passiv: 'Holzfuß', text: 'Hat er genug eingesteckt, grätscht er von selbst los und fegt bis zu sechs Zombies weg.' },
 }
+const QUIT = { low: .3, time: 5, cd: 25, every: .28, share: .6, hits: 3 } // share: Anteil vom Leben, den ein Computer abzieht, hits: wie viele er trifft
 const SLIDE = { pain: 35, cd: 12, time: .45, speed: 740, kills: 6 } // pain: so viel Schaden muss er vorher kassieren
 // Ab Welle BOSS_FROM kommt in jeder Welle der nächste, der letzte beendet den Run
 const BOSSES = [
@@ -62,7 +63,7 @@ function newRun(perm, load, who = 'knax') {
   const G = {
     who, perm, night: {}, lv: perm, s, load: load.filter(l => s.specials.includes(l)).slice(0, 2), ev: [],
     t: 0, wave: 1, phase: 'wave', left: WAVE_T, spawn: 1.5, over: null, kills: 0, waves: 0, clean: 0, hitThisWave: false, pts: 0,
-    p: { x: W / 2, y: H / 2, r: 15, hp: s.hp, max: s.hp, face: 0, dir: 1, moving: false, atk: 0, swing: 0, want: 0, wantA: 0, hits: 0, inv: 1, dodge: 0, dodgeCd: 0, dx: 1, dy: 0, cd: [0, 0], boost: 0, crash: 0, fresh: 0, calm: 0, run: 0, kick: 1, kicking: 0, plate: 1, grab: 1, rage: 6, stun: 0, spin: 0, revived: false, cheated: false, pain: 0, slide: 0, slideA: 0, slideCd: 0, vx: 0, vy: 0 },
+    p: { x: W / 2, y: H / 2, r: 15, hp: s.hp, max: s.hp, face: 0, dir: 1, moving: false, atk: 0, swing: 0, want: 0, wantA: 0, hits: 0, inv: 1, dodge: 0, dodgeCd: 0, dx: 1, dy: 0, cd: [0, 0], boost: 0, crash: 0, fresh: 0, calm: 0, run: 0, kick: 1, kicking: 0, plate: 1, grab: 1, rage: 6, stun: 0, spin: 0, revived: false, cheated: false, pain: 0, slide: 0, slideA: 0, slideCd: 0, quit: 0, quitCd: 0, hurl: 0, hurlA: 0, pcs: 0, vx: 0, vy: 0 },
     buddies: [], zs: [], shots: [], fly: [], drops: [], traps: [], boss: null,
   }
   helpers(G)
@@ -223,6 +224,17 @@ function stepBoss(G, z, dt) {
   z.x = clamp(z.x, z.r - 2, W - z.r + 2); z.y = clamp(z.y, z.r - 2, H - z.r + 2)
 }
 
+// KNAX' Rage Quit: wirft abwechselnd auf irgendeinen Zombie in der Nähe
+function stepQuit(G, dt) {
+  const p = G.p
+  if (p.quit <= 0) { if (p.quitCd > 0 || p.hp >= p.max * QUIT.low) return; p.quit = QUIT.time; p.quitCd = QUIT.cd; p.hurl = 0; G.ev.push({ t: 'quit', x: p.x, y: p.y }) }
+  p.quit -= dt
+  if ((p.hurl -= dt) > 0) return
+  p.hurl = QUIT.every; p.side = !p.side
+  const near = around(G, p, 430), z = near[Math.random() * near.length | 0], a = p.hurlA = z ? Math.atan2(z.y - p.y, z.x - p.x) : Math.random() * TAU
+  G.fly.push({ kind: 'pc', look: p.pcs++ % 4, x: p.x, y: p.y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, life: .85, d: power(G) * 3, share: QUIT.share, left: QUIT.hits, hit: new Set() })
+  G.ev.push({ t: 'hurl', x: p.x, y: p.y })
+}
 // Luhs Holzfuß: Er grätscht dahin, wo die meisten stehen
 function startSlide(G) {
   const p = G.p; let best = 0
@@ -248,8 +260,9 @@ function stepSlide(G, dt) {
 }
 function stepPlayer(G, dt, inp) {
   const p = G.p, s = G.s, fight = G.phase === 'wave'
-  for (const k of ['inv', 'dodgeCd', 'atk', 'swing', 'fresh', 'kicking', 'stun', 'slideCd']) p[k] = Math.max(0, p[k] - dt)
+  for (const k of ['inv', 'dodgeCd', 'atk', 'swing', 'fresh', 'kicking', 'stun']) p[k] = Math.max(0, p[k] - dt)
   p.cd = p.cd.map(v => Math.max(0, v - dt))
+  if (fight) { p.slideCd = Math.max(0, p.slideCd - dt); p.quitCd = Math.max(0, p.quitCd - dt) } // in der Pause lädt nichts
   if (p.boost > 0 && (p.boost -= dt) <= 0) p.crash = 2.5
   p.crash = Math.max(0, p.crash - dt)
   const m = p.stun > 0 ? 0 : Math.hypot(inp.mx, inp.my), wild = has(G, 'marathon')
@@ -278,6 +291,7 @@ function stepPlayer(G, dt, inp) {
   if (!fight) { if (p.moving) { p.face = Math.atan2(p.dy, p.dx); p.dir = p.dx < 0 ? -1 : 1 } return }
   p.calm += dt
   if (p.calm > 4) heal(G, s.regen * dt)
+  if (G.who === 'knax') stepQuit(G, dt)
   if (has(G, 'stack')) {
     lose(G, 2.2 * dt); if (G.over) return
     for (const z of G.zs) if (z.type !== 'boss' && dist(z, p) < z.r + p.r + 12 && !((z.bump || 0) > G.t)) { z.bump = G.t + .4; hurt(G, z, power(G) * 1.2, p, 300) }
@@ -362,7 +376,7 @@ function step(G, dt, inp) {
     G.ev.push({ t: 'waveEnd', clean: !G.hitThisWave, xs: G.zs.map(z => ({ x: z.x, y: z.y })) })
     G.zs = []; G.shots = []; G.fly = []; G.drops = []; G.phase = 'pause'
     for (const t of G.traps) t.on = t.cd = 0
-    p.boost = p.crash = p.slide = 0; p.cd = [0, 0]
+    p.boost = p.crash = p.slide = p.quit = 0; p.cd = [0, 0]
     heal(G, p.max * s.pauseHeal)
     return
   }
@@ -433,13 +447,17 @@ function step(G, dt, inp) {
     if (o.x < 20 || o.x > W - 20 || o.y < 20 || o.y > H - 20) { o.x = clamp(o.x, 20, W - 20); o.y = clamp(o.y, 20, H - 20); o.life = Math.min(o.life, 0) }
     if (o.back && o.life < .4) { o.back = false; o.vx *= -1; o.vy *= -1; o.life = .8; o.hit = new Set() }
     if (o.z && o.z.hp > 0) { o.z.x = o.x; o.z.y = o.y; o.z.stun = Math.max(o.z.stun, .35); o.z.kx = o.z.ky = 0 }
-    for (const z of G.zs) if (z.hp > 0 && !o.hit.has(z) && dist(z, o) < z.r + 22) { o.hit.add(z); hurt(G, z, o.d, o, 260) }
+    for (const z of G.zs) if (o.life > 0 && z.hp > 0 && !o.hit.has(z) && dist(z, o) < z.r + 22) {
+      o.hit.add(z); hurt(G, z, o.share && z.type !== 'boss' ? Math.max(o.d, z.max * o.share * (z.type === 'bulk' ? .5 : 1)) : o.d, o, o.share ? 420 : 260)
+      if (o.left && --o.left === 0) o.life = 0
+    }
+    if (o.kind === 'pc' && o.life <= 0) G.ev.push({ t: 'crashed', x: o.x, y: o.y })
   }
   for (const o of G.drops) { const d = dist(o, p) || 1; if (d < 110) { const v = Math.min(420 * dt, d); o.x += (p.x - o.x) / d * v; o.y += (p.y - o.y) / d * v } if (d < 24) { o.done = true; heal(G, 12); G.ev.push({ t: 'heal', x: p.x, y: p.y }) } }
   G.shots = G.shots.filter(o => o.life > 0); G.fly = G.fly.filter(o => o.life > 0); G.drops = G.drops.filter(o => !o.done)
   G.zs = G.zs.filter(z => z.hp > 0)
 }
 
-const api = { W, H, WAVES, BOSS_FROM, BOSSES, WAVE_T, SPECIALS, CHARS, SLIDE, TRAPS, FAUST, Z, newRun, step, learn, place, next, trapMax, trapLeft, weapon, nearest, inCone, targets, bells, cdOf, reward, total, spawnZ }
+const api = { W, H, WAVES, BOSS_FROM, BOSSES, WAVE_T, SPECIALS, CHARS, SLIDE, QUIT, TRAPS, FAUST, Z, newRun, step, learn, place, next, trapMax, trapLeft, weapon, nearest, inCone, targets, bells, cdOf, reward, total, spawnZ }
 if (typeof module !== 'undefined') module.exports = api; else root.Sim = api
 })(this)

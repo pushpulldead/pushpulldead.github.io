@@ -97,8 +97,9 @@ function head(a, f, look, veins) {
   return [...hair(all.filter(u => u.z < 0).map(u => u.c)),
     part(xy('M-18,-232 L18,-232 L23,-206 C10,-196 -10,-196 -23,-206Z', (x, y) => [x - q * 3, y]), a[0], [fl('M-30,-238 L32,-238 L26,-220 C10,-212 -8,-212 -24,-202Z', a[1])]),
     part(jaw('M-35,-282 C-38,-250 -27,-226 0,-218 C27,-226 38,-250 35,-282 C32,-306 -32,-306 -35,-282Z'), a[0], [fl(jaw('M-44,-300 L-20,-300 C-26,-256 -18,-230 8,-214 L-44,-214Z'), a[1]),
-      ...(see ? [fl(m('M-30,-244 C-10,-236 30,-236 56,-244 L44,-210 L-16,-210Z'), '#8a5a3c', .36), ...eye(-12.5, 9.5, 10), ...eye(12.5, 9.5, 10), ln(m('M-10,-273 C-4,-277 4,-275 8,-270'), 5.5, '#3a1e0b'), ln(m('M19,-270 C23,-275 31,-277 37,-273'), 5.5, '#3a1e0b'), ln(m('M14,-258 C18,-250 18,-247 11,-246'), 2.8),
-        part(m('M-2,-238 C7,-234 20,-234 29,-240 C27,-229 18,-225 11,-226 C4,-228 -1,-232 -2,-238Z'), '#7d0c14', [fl(m('M-4,-241 L33,-243 L29,-234 C20,-230 7,-230 -2,-234Z'), '#fff'), ln(m('M8,-239 L8,-232 M18,-239 L18,-232'), 1.3, '#aaa')], 3),
+      ...(see ? [fl(m('M-30,-244 C-10,-236 30,-236 56,-244 L44,-210 L-16,-210Z'), '#8a5a3c', .36), ...eye(-12.5, 9.5, 10), ...eye(12.5, 9.5, 10), ln(m(veins === 'wut' ? 'M-15,-279 L9,-266 M17,-266 L41,-279' : 'M-10,-273 C-4,-277 4,-275 8,-270 M19,-270 C23,-275 31,-277 37,-273'), veins === 'wut' ? 7 : 5.5, '#3a1e0b'), ln(m('M14,-258 C18,-250 18,-247 11,-246'), 2.8),
+        ...(veins === 'wut' ? [part(m('M-5,-243 C6,-247 22,-247 32,-243 C34,-228 24,-221 13,-221 C3,-221 -7,-228 -5,-243Z'), '#7d0c14', [fl(m('M-8,-250 L36,-250 L34,-237 L-6,-237Z M-2,-218 L28,-218 L27,-227 L0,-227Z'), '#fff'), ln(m('M4,-247 L4,-237 M13,-247 L13,-237 M22,-247 L22,-237'), 1.5, '#aaa')], 3.5)]
+          : [part(m('M-2,-238 C7,-234 20,-234 29,-240 C27,-229 18,-225 11,-226 C4,-228 -1,-232 -2,-238Z'), '#7d0c14', [fl(m('M-4,-241 L33,-243 L29,-234 C20,-230 7,-230 -2,-234Z'), '#fff'), ln(m('M8,-239 L8,-232 M18,-239 L18,-232'), 1.3, '#aaa')], 3)]),
         ...(veins ? [ln(m('M-14,-278 L-9,-272 L-11,-266 M38,-278 L34,-272 L37,-267'), 2, '#a5141c'), ln(m('M-8,-246 L-7,-246 M-4,-236 L-3,-236 M33,-240 L34,-240'), 4, '#b3141c')] : [])] : [])]),
     ...ear(-35), ...ear(35), ...hair(all.filter(u => u.z >= 0).map(u => u.c))]
 }
@@ -118,7 +119,7 @@ function swivel(from, to, k) { let d = diff(to, from); if (Math.abs(d) > 2.4 && 
 const view = f => { const r = cos(f) >= 0, a = r ? diff(f, 0) : diff(PI - f, 0), v = a >= 0 ? .86 + (PI / 2 - .86) * a / (PI / 2) : .86 + (PI / 2 + .86) * a / (PI / 2); return r ? v : PI - v }
 
 // Merkt sich von Bild zu Bild, wie sich die Figur bewegt, damit Haltungen ineinander übergehen
-const newMotion = () => ({ x: 0, y: 0, t: -1, gait: 0, amp: 0, face: 0, legs: 0, body: 0, hit: 9, dur: .4, swing: 0, guard: 0, kickA: 0 })
+const newMotion = () => ({ x: 0, y: 0, t: -1, gait: 0, amp: 0, face: 0, legs: 0, body: 0, hit: 9, dur: .4, swing: 0, guard: 0, kickA: 0, hurl: 0 })
 function track(m, p, t) {
   const first = m.t < 0 || t < m.t, dt = first ? 0 : Math.min(.1, t - m.t), d = dt ? Math.hypot(p.x - m.x, p.y - m.y) : 0, ease = v => first ? 1 : 1 - Math.exp(-v * dt)
   m.gait += Math.min(d, 14) * .062 // Schritte passen zur Strecke, so rutschen die Füße nicht
@@ -126,14 +127,14 @@ function track(m, p, t) {
   m.face = swivel(m.face, p.face, ease(22))
   m.legs = swivel(m.legs, p.moving ? Math.atan2(p.dy, p.dx) : p.face, ease(p.moving ? 16 : 9)) // Füße zeigen dahin, wo er hinläuft
   m.body = swivel(m.body, m.legs + clamp(diff(p.face, m.legs), -1.9, 1.9), ease(18)) // der Oberkörper zielt mit, soweit die Hüfte mitmacht
-  if (p.swing > m.swing + .01) { m.hit = 0; m.dur = clamp(p.atk, .14, .5); m.guard = 1.6 } else { m.hit += dt; m.guard = Math.max(0, m.guard - dt) }
-  m.swing = p.swing; m.x = p.x; m.y = p.y; m.t = t
-  return { gait: m.gait, amp: m.amp, face: m.face, legs: m.legs, body: m.body, aim: p.face, kickA: m.kickA, hit: m.hit / m.dur, guard: Math.min(1, m.guard * 2) }
+  if (p.swing > m.swing + .01) { m.hit = 0; m.dur = clamp(p.atk, .14, .5); m.guard = 1.6 } else if (p.quit > 0 && p.hurl > m.hurl) { m.hit = 0; m.dur = .36 } else { m.hit += dt; m.guard = Math.max(0, m.guard - dt) }
+  m.hurl = p.hurl; m.swing = p.swing; m.x = p.x; m.y = p.y; m.t = t
+  return { gait: m.gait, amp: m.amp, face: m.face, legs: m.legs, body: m.body, aim: p.quit > 0 && p.swing <= 0 ? p.hurlA : p.face, rage: p.quit > 0, kickA: m.kickA, hit: m.hit / m.dur, guard: Math.min(1, m.guard * 2) }
 }
 
 // s: Werte der Figur, o: Haltung { face, legs, body, aim, t, gait, amp, hit, side, guard, kick, kickA, boost, dead, flex }
 function hero(c, s, o) {
-  const mad = id => s.crazy.includes(id), g = o.boost ? 1.12 : 1, W = WHO[o.who] || WHO.knax, tone = W.key + (o.boost || mad('stack') ? 'rot' : 'normal'), skin = o.boost || mad('stack') ? SKIN.rot : W.skin
+  const mad = id => s.crazy.includes(id), g = o.boost ? 1.12 : 1, W = WHO[o.who] || WHO.knax, tone = W.key + (o.boost || o.rage || mad('stack') ? 'rot' : 'normal'), skin = o.boost || o.rage || mad('stack') ? SKIN.rot : W.skin
   const kA = snap(clamp((.85 + .08 * s.arms + .02 * s.back) * g, .7, 2)), kT = snap(Math.min(1.8, (.9 + .07 * s.back + .03 * s.arms) * g)), kL = snap(Math.min(1.8, .88 + .08 * s.legs)), kF = snap(.85 + .25 * kA)
   const [iron, ik] = !o.flex && !mad('kran') && (mad('ego') ? ['lang', 1.7] : BAR[s.bar]) || [], both = iron === 'lang'
   const face = o.face ?? .9, legs = o.legs ?? face, body = o.body ?? face, aim = o.aim ?? face
@@ -190,7 +191,7 @@ function hero(c, s, o) {
   }
   const r = arm(-1), l = arm(1), list = [{ z: 0, f: () => {
     put(c, res, tone + 'rumpf' + kT + '_' + cf, W.torso(skin, cf * step, kT))
-    at(c, 0, -206, -amp * .1 * cos(legs) + amp * cs * .03, () => { c.translate(cos(face) * (3 + hit * 4), 206 + amp * sin(2 * ph) * 2 + look * 2); put(c, res, tone + 'kopf' + (mad('stack') ? 'v' : '') + hf + '_' + look.toFixed(1), W.head(skin, hf * step, look, mad('stack'))) })
+    at(c, 0, -206, -amp * .1 * cos(legs) + amp * cs * .03, () => { c.translate(cos(face) * (3 + hit * 4), 206 + amp * sin(2 * ph) * 2 + look * 2); put(c, res, tone + 'kopf' + (o.rage ? 'w' : mad('stack') ? 'v' : '') + hf + '_' + look.toFixed(1), W.head(skin, hf * step, look, o.rage ? 'wut' : mad('stack'))) })
   } }]
   if (both) { // Die Stange liegt quer vor dem Körper in beiden Händen
     const [x, y] = r.grip, [v, w] = l.grip, bx = sin(chest), by = -cos(chest) * .4, len = Math.max(.3, Math.hypot(bx, by))
@@ -465,19 +466,26 @@ function drawHelper(c, b, t, level, n) {
 }
 
 // ---------- Wählbare Figuren ----------
-// Wuschelige Wellen: Strähnen vom Scheitel nach unten mit eingedrehten Spitzen, [Winkel ab Gesicht in Grad, Höhe der Spitze, Breite]
-const STRANDS = [[-16, -290, 9], [12, -293, 9], [-37, -280, 9], [34, -283, 9], [-55, -268, 9], [56, -266, 9], [-73, -257, 9], [76, -260, 9], [-92, -254, 10], [95, -251, 10], [-112, -243, 10], [115, -247, 10], [-132, -241, 10], [136, -237, 10], [-152, -236, 10], [157, -240, 10], [177, -234, 10]]
+// Mittelscheitel: Jede Strähne beginnt am Scheitel, hebt sich an und läuft in Wellen an der Seite nach hinten.
+// Je Zeile [Scheitel nach vorn, Höhe dort, Winkel und Höhe oben, Winkel und Höhe an der Seite, Winkel und Höhe der Spitze]
+const PARTED = [[31, -297, 42, -307, 76, -286, 104, -262], [27, -305, 58, -317, 92, -290, 120, -250], [17, -313, 76, -324, 108, -292, 134, -243], [5, -319, 98, -326, 126, -290, 148, -239], [-8, -320, 124, -323, 146, -286, 162, -236], [-19, -315, 152, -313, 168, -280, 176, -234]]
 function waves(f) {
-  const n = (...v) => v.map(x => x.toFixed(1)).join()
-  const all = STRANDS.map(([deg, ty, w], i) => {
-    const t = deg / 180 * PI, R = 37 + i % 3 * 2, rx = px(f, 9 * cos(t) - 4, 9 * sin(t)), ry = -321 + i % 4 * 2, ex = px(f, R * cos(t), R * sin(t)), flick = (ex < 0 ? -1 : 1) * (Math.abs(ex) > 20 ? 7 : 2), tx = ex + flick, mx = rx + (ex - rx) * 1.25, y1 = ry + (ty - ry) * .2, y2 = ry + (ty - ry) * .7
-    const tip = [tx + flick * .25, ty - 2 + i % 2 * 3, w * (.82 + i % 3 * .12)], bump = [px(f, 21 * cos(t * 1.7), 21 * sin(t * 1.7)), -317 + i % 3 * 5, 12]
-    return { z: pz(f, R * cos(t), R * sin(t)), tip, bump, d: `M${n(rx, ry)} C${n(mx - w * 1.2, y1)} ${n(ex - w * 1.5, y2)} ${n(tx, ty)} C${n(ex + w * 1.5, y2 + 4)} ${n(mx + w * 1.2, y1 + 4)} ${n(rx, ry)}Z`,
-      line: `M${n(mx * .7, y1 + 6)} C${n(mx * .8 + 7, y1 + 12)} ${n(mx * .9 - 8, y2 - 12)} ${n(ex, y2 - 2)} ${wave(tip)}`, shine: `M${n(mx * .85 + 4, y1 + 1)} C${n(mx + 5, y1 + 9)} ${n(ex + 4, y2 - 16)} ${n(ex + 3, y2 - 4)}` }
-  }).sort((a, b) => a.z - b.z)
-  const cap = 'M-37,-282 C-44,-306 -34,-326 -14,-327 C-4,-333 12,-331 18,-326 C36,-324 44,-304 37,-282 C24,-298 -24,-298 -37,-282Z'
-  const draw = (l, top) => [blobs([...l.map(u => u.d), ...l.map(u => ell(...u.tip, u.tip[2])), ...l.map(u => ell(...u.bump, 10)), ...(top ? [cap] : [])], '#a9854b'), ...l.map(u => fl(u.d, '#8a6836', .28)), ln(l.filter((_, i) => i % 2).map(u => gloss(u.bump)).join(' ') || 'M0,-300', 2.8, '#dcbf85'), ln(l.map(u => u.line).join(' ') || 'M0,-300', 2.1, '#6b4c26'), ln(l.map(u => u.shine).join(' ') || 'M0,-300', 2.8, '#dcbf85')]
-  return { back: draw(all.filter(u => u.z < 0), true), front: draw(all.filter(u => u.z >= 0), true) }
+  const front = [], back = []
+  for (const l of [-1, 1]) PARTED.forEach(([d, y0, a1, y1, a2, y2, a3, y3], i) => {
+    const at3 = (deg, R, y) => [cos(deg / 180 * PI) * R, sin(deg / 180 * PI) * R * l, y], K4 = [[d, l * 1.5, y0], at3(a1, 27, y1), at3(a2, 39, y2), at3(a3, 41, y3)], pts = []
+    for (let n = 0; n <= 18; n++) { // weich durch die vier Punkte, dazu eine Welle quer zum Haar
+      const t = n / 18 * 3, k = Math.min(2, Math.floor(t)), u = t - k, P = j => K4[clamp(j, 0, 3)], v = [0, 1, 2].map(q => { const [p0, p1, p2, p3] = [P(k - 1)[q], P(k)[q], P(k + 1)[q], P(k + 2)[q]]; return .5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u ** 3) })
+      const w = sin(n * .95 + i * 1.3) * 2.6 * Math.min(1, n / 6), g = 1 + (w + (n > 15 ? (n - 15) * 1.6 : 0)) / 38
+      pts.push([px(f, v[0] * g, v[1] * g), v[2] + w * .7, pz(f, v[0], v[1])])
+    }
+    let run = [], side = null; const flush = () => { if (run.length > 1) (side ? front : back).push({ z: run.reduce((s, p) => s + p[2], 0) / run.length, p: run }) }
+    for (const p of pts) { const now = p[2] > -3; if (side !== null && now !== side) { run.push(p); flush(); run = [] } side = now; run.push(p) }
+    flush()
+  })
+  const path = (p, dx = 0, dy = 0, from = 0) => 'M' + p.slice(from).map(([x, y]) => (x + dx).toFixed(1) + ',' + (y + dy).toFixed(1)).join(' L')
+  const draw = (l, base) => { l.sort((a, b) => a.z - b.z); return [fingers(l.map(u => path(u.p)), 14, '#a9854b'), ...(base ? [fl(base, '#a9854b')] : []), ...l.flatMap(u => [ln(path(u.p, 0, 3.5), 5, 'rgba(120,86,40,.4)'), ln(path(u.p, 0, 6), 1.8, '#6b4c26'), ...(u.p.length > 5 ? [ln(path(u.p.slice(1, -3), 0, -2.5), 2.6, '#dcbf85')] : [])])] }
+  const behind = sin(f) < 0, head = ell(0, -277, 34, 42)
+  return { back: draw(back, behind ? null : ell(0, -284, 35, 34)), front: [...(behind ? [part(head, '#a9854b', [fl(ell(-14, -270, 24, 40), '#8a6836', .4)])] : []), ...draw(front, behind ? ell(px(f, -14, 0), -300, 13, 20) : null), ln(path([[px(f, 31, 0), -298], [px(f, 18, 0), -312], [px(f, 2, 0), -319], [px(f, -16, 0), -316]].map(p => [...p, 0])), 2.4, '#6b4c26')] }
 }
 const FAIR = ['#f2bd97', '#cd8a66', '#ffdcc0']
 const WHO = {
