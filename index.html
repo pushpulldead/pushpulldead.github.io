@@ -145,10 +145,11 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
   <div class="row"><button id="bReset">Alles löschen</button><button id="bReset2" class="go" hidden>Wirklich löschen</button></div>
 </div></section>
 
-<script src="skills.js?v=9148362"></script>
-<script src="sim.js?v=9148362"></script>
-<script src="figuren.js?v=9148362"></script>
-<script src="gym.js?v=9148362"></script>
+<script src="skills.js?v=9a251fa"></script>
+<script src="sim.js?v=9a251fa"></script>
+<script src="figuren.js?v=9a251fa"></script>
+<script src="gym.js?v=9a251fa"></script>
+<script src="stimmen.js?v=9a251fa" async></script>
 <script>
 {
 const $ = id => document.getElementById(id), S = window.Sim, K = window.Skills, TAU = Math.PI * 2, INK = '#1b1412'
@@ -179,26 +180,15 @@ function audio() {
     noise = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
   } catch { ac = null }
   if (ac && ac.state === 'suspended') ac.resume().catch(() => {})
-  if (mouth && !awake) { awake = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; mouth.speak(u) } // iPhones erlauben Sprache erst nach einer ersten Ausgabe beim Antippen
+  if (ac && !tongue && window.Stimmen) { tongue = {}; const b = atob(Stimmen.mp3), d = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) d[i] = b.charCodeAt(i); ac.decodeAudioData(d.buffer).then(q => { tongue.all = q }).catch(() => {}) }
 }
-// Zombie-Stimmen: die Sprachausgabe des Browsers, tief gestellt, darunter ein Knurren
-const mouth = window.speechSynthesis; let awake = false
-const VOICE = { cardio: [.9, 1.25], influ: [1.3, 1], rentner: [.35, .7], bulk: [0, .6], curl: [.15, .85], spuck: [.3, .7], boss: [0, .82] } // Höhe, Tempo
-function growl(t, f, vol) {
-  const now = ac.currentTime, o = ac.createOscillator(), w = ac.createOscillator(), d = ac.createGain(), l = ac.createBiquadFilter(), g = ac.createGain()
-  o.type = 'sawtooth'; o.frequency.setValueAtTime(f, now); o.frequency.linearRampToValueAtTime(f * .75, now + t); w.frequency.value = 23; d.gain.value = f * .35; w.connect(d).connect(o.frequency); l.type = 'lowpass'; l.frequency.value = 420
-  g.gain.setValueAtTime(.001, now); g.gain.exponentialRampToValueAtTime(vol, now + .15); g.gain.setValueAtTime(vol, now + t * .7); g.gain.exponentialRampToValueAtTime(.001, now + t); o.connect(l).connect(g).connect(master); o.start(now); w.start(now); o.stop(now + t); w.stop(now + t)
+// Zombie-Stimmen: fertig eingesprochen in stimmen.js, siehe werkzeug/stimmen.py
+let tongue = null, mouth = null // tongue: die geladene Aufnahme, mouth: wer gerade redet
+function speak(text, boss) {
+  const part = window.Stimmen?.teile[text]; if (!sv.snd || !ac || !tongue?.all || !part || mouth && !boss) return
+  hush(); const b = ac.createBufferSource(), g = ac.createGain(); b.buffer = tongue.all; g.gain.value = boss ? 1.5 : .8; b.connect(g).connect(master); b.onended = () => { if (mouth === b) mouth = null }; b.start(0, part[0], part[1] + .15); mouth = b
 }
-function speak(text, type) {
-  if (!sv.snd) return
-  const boss = type === 'boss', [pitch, rate] = VOICE[type] || [.2, .72]; if (ac) growl(Math.min(4, .5 + text.length * .06), boss ? 48 : 74, boss ? .3 : .13)
-  if (!mouth) return
-  if (boss) mouth.cancel(); else if (mouth.speaking) return
-  const u = new SpeechSynthesisUtterance(text.replace(/…/g, '')), de = mouth.getVoices().filter(v => v.lang.startsWith('de')).sort((a, b) => b.localService - a.localService)
-  u.lang = 'de-DE'; u.voice = de.find(v => /stefan|conrad|markus|martin|viktor|yannick|killian/i.test(v.name)) || de[0] || null; u.pitch = pitch; u.rate = rate; u.volume = boss ? 1 : .75
-  mouth.speak(u)
-}
-const hush = () => mouth?.cancel()
+function hush() { const b = mouth; mouth = null; b?.stop() }
 function tone(f0, f1, t, vol, type = 'sine', at = 0) { const s = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, s); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), s + t); g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(.001, s + t); o.connect(g).connect(master); o.start(s); o.stop(s + t) }
 function hiss(t, vol, freq, at = 0) { const s = ac.currentTime + at, b = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); b.buffer = noise; f.type = 'bandpass'; f.frequency.value = freq; g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(.001, s + t); b.connect(f).connect(g).connect(master); b.start(s); b.stop(s + t) }
 const SFX = {
@@ -619,8 +609,8 @@ function frame(now) {
     parts = parts.filter(q => !q.dead)
     for (const q of pops) q.t -= dt; pops = pops.filter(q => q.t > 0)
     for (const q of talk) q.t -= dt; talk = talk.filter(q => q.t > 0 && q.z.hp > 0 && run.zs.includes(q.z))
-    if (talk.length < 2 && Math.random() < dt * .5) { const z = any(run.zs); if (z && z.type !== 'boss') { const t = lastSaid = any(SAY[z.type] && Math.random() < .7 ? SAY[z.type] : z.type === 'rentner' ? SAY.rentner : LINES, lastSaid); talk.push({ z, t: 2.4, s: t }); if (T > nextSay && !run.boss) { speak(t, z.type); nextSay = T + rnd(4, 8) } } } // nicht jede Blase ist zu hören, sonst nervt es
-    const b = run.boss; if (b && !run.over && (b.roar = (b.roar ?? 1.2) - dt) <= 0) { b.said = b.said ? any(ROAR[b.tier], b.said) : ROAR[b.tier][0]; b.roar = rnd(5, 9) + b.said.length * .09; talk = talk.filter(q => q.z !== b); talk.push({ z: b, t: 1.8 + b.said.length * .08, s: b.said }); speak(b.said, 'boss') }
+    if (talk.length < 2 && Math.random() < dt * .5) { const z = any(run.zs); if (z && z.type !== 'boss') { const t = lastSaid = any(SAY[z.type] && Math.random() < .7 ? SAY[z.type] : z.type === 'rentner' ? SAY.rentner : LINES, lastSaid); talk.push({ z, t: 2.4, s: t }); if (T > nextSay && !run.boss) { speak(t); nextSay = T + rnd(4, 8) } } } // nicht jede Blase ist zu hören, sonst nervt es
+    const b = run.boss; if (b && !run.over && (b.roar = (b.roar ?? 1.2) - dt) <= 0) { b.said = b.said ? any(ROAR[b.tier], b.said) : ROAR[b.tier][0]; b.roar = rnd(5, 9) + b.said.length * .09; talk = talk.filter(q => q.z !== b); talk.push({ z: b, t: 1.8 + b.said.length * .08, s: b.said }); speak(b.said, true) }
     shake *= Math.exp(-9 * dt)
     if (treeT > 0 && (treeT -= dt) <= 0) return nightTree()
     if (endT > 0 && (endT -= dt) <= 0) return finish()
