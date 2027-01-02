@@ -93,6 +93,10 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
 #end canvas{width:100%;display:block}
 #end dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:3px 14px;font-size:19px}#end dd{margin:0;font-weight:700;text-align:right}
 #end dl .sum{font:400 30px/1.2 Bangers,Impact,sans-serif;color:var(--red);border-top:3px solid var(--ink);padding-top:5px}
+#join label{font-weight:700;font-size:19px}#nick{min-height:46px;width:min(240px,60vw);padding:6px 12px;border:3px solid var(--ink);border-radius:10px;font:700 19px "Barlow Semi Condensed",sans-serif;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}#nick:focus-visible{outline:4px solid #2f6fde;outline-offset:2px}
+.tabs .on{background:var(--yel)}#rows{list-style:none;margin:0;padding:0;display:grid;gap:6px}#rows li{display:grid;grid-template-columns:44px 52px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--paper);border:3px solid var(--ink);border-radius:10px;padding:3px 14px 3px 8px}
+#rows li.me{background:var(--yel)}#rows canvas{width:52px;height:52px;display:block}#rows .nr{font:400 28px/1 Bangers,Impact,sans-serif;text-align:center;color:var(--red)}#rows b{font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rows span:last-child{font-weight:700;font-size:18px;text-align:right}#rows small{display:block;font-weight:500;font-size:15px}
+#ePlace{font-weight:700;font-size:20px;color:var(--red)}#ePlace:empty,#listMsg:empty{display:none}
 #cardBox{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}#cardImg{display:block;height:min(68vh,760px);max-width:100%;border:4px solid var(--ink);border-radius:12px;-webkit-touch-callout:default}#cardBox .side{display:flex;flex-direction:column;gap:12px;align-items:flex-start;flex:1 1 220px}
 @media(max-width:640px){#cardImg{height:auto;max-height:62vh;margin:0 auto}}
 #stat{font-weight:700;font-size:19px}
@@ -119,7 +123,7 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
 <section id="title" class="scr pad">
   <div><h1><span>Push</span> <span>Pull</span> <span>Dead</span></h1><p class="sub">1. Januar, 0:00 Uhr. Die guten Vorsätze sind da. Und sie haben Hunger.</p></div>
   <div>
-    <div class="row"><button class="go" id="bPlay">Nacht starten</button><button class="yel" id="bTree">Skilltree</button><button id="bSave">Spielstand</button><button id="bSnd"></button><button id="bMus"></button><button class="full" hidden>Vollbild</button><claude-share hidden><button>Teilen</button></claude-share></div>
+    <div class="row"><button class="go" id="bPlay">Nacht starten</button><button class="yel" id="bTree">Skilltree</button><button id="bList" hidden>Bestenliste</button><button id="bSave">Spielstand</button><button id="bSnd"></button><button id="bMus"></button><button class="full" hidden>Vollbild</button><claude-share hidden><button>Teilen</button></claude-share></div>
     <p class="how" id="how"></p>
   </div>
 </section>
@@ -136,7 +140,15 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
 
 <section id="pause" class="scr pad card" hidden><div class="box"><h2>Satzpause</h2><p>Das Spiel wartet auf dich.</p><div class="row"><button class="go" id="bResume">Weiter</button><button id="bGive">Nacht aufgeben</button><button class="full" hidden>Vollbild</button></div><p>Wenn du aufgibst, bekommst du trotzdem Skillpunkte für die geschafften Wellen.</p></div></section>
 
-<section id="end" class="scr pad card" hidden><div class="box"><h2 id="eT"></h2><p id="stat"></p><div class="grid"><canvas id="eC" width="440" height="520" aria-label="Deine Figur"></canvas><dl id="eL"></dl></div><div class="row"><button class="go" id="eTree">Skillpunkte ausgeben</button><button id="eAgain">Nochmal</button><button id="eCard" class="yel">Ergebnis teilen</button><button data-to="title">Menü</button></div></div></section>
+<section id="end" class="scr pad card" hidden><div class="box"><h2 id="eT"></h2><p id="stat"></p><p id="ePlace" role="status"></p><div class="grid"><canvas id="eC" width="440" height="520" aria-label="Deine Figur"></canvas><dl id="eL"></dl></div><div class="row"><button class="go" id="eTree">Skillpunkte ausgeben</button><button id="eAgain">Nochmal</button><button id="eCard" class="yel">Ergebnis teilen</button><button id="eList" hidden>Bestenliste</button><button data-to="title">Menü</button></div></div></section>
+
+<section id="liste" class="scr pad card" hidden><div class="box"><h2>Bestenliste</h2>
+  <form id="join" class="row"><label for="nick">Dein Spitzname</label><input id="nick" maxlength="14" autocomplete="off" spellcheck="false"><button class="yel">Mitmachen</button></form>
+  <p id="listMsg" role="status"></p>
+  <div class="row tabs" role="group" aria-label="Liste wählen"><button data-l="siege">Thomas besiegt</button><button data-l="naechte">Beste Nacht</button></div>
+  <ol id="rows"></ol>
+  <div class="row"><button id="bListBack">Zurück</button><button id="bLeave" hidden>Mich aus der Liste löschen</button></div>
+</div></section>
 
 <section id="card" class="scr pad card" hidden><div class="box"><h2>Zeig, was du geschafft hast</h2><div id="cardBox"><img id="cardImg" alt=""><div class="side"><button class="go" id="bShare"></button><button id="bKeep">Bild speichern</button><button data-to="end">Zurück</button><p id="cardMsg" role="status"></p></div></div></div></section>
 
@@ -149,11 +161,11 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
   <div class="row"><button id="bReset">Alles löschen</button><button id="bReset2" class="go" hidden>Wirklich löschen</button></div>
 </div></section>
 
-<script src="skills.js?v=6902701"></script>
-<script src="sim.js?v=6902701"></script>
-<script src="figuren.js?v=6902701"></script>
-<script src="gym.js?v=6902701"></script>
-<script src="karte.js?v=6902701"></script>
+<script src="skills.js?v=0f6a670"></script>
+<script src="sim.js?v=0f6a670"></script>
+<script src="figuren.js?v=0f6a670"></script>
+<script src="gym.js?v=0f6a670"></script>
+<script src="karte.js?v=0f6a670"></script>
 <script>
 {
 const $ = id => document.getElementById(id), S = window.Sim, K = window.Skills, TAU = Math.PI * 2, INK = '#1b1412'
@@ -349,7 +361,55 @@ function finish() {
   const c = $('eC').getContext('2d'); c.clearRect(0, 0, 440, 520); c.save(); c.translate(220, 470); { const k = G.s.crazy.includes('ego') ? 2.2 : G.s.bar > 4 || G.s.arms + G.s.back > 6 ? 3.6 : 4.4; c.translate(win ? 0 : -80, 0); c.scale(k, k) } hero(c, G.s, { who: G.who, dead: !win }); c.restore()
   result = { who: G.who, name: S.CHARS[G.who].name, passiv: S.CHARS[G.who].passiv, stats: G.s, win, title: win ? 'SONNENAUFGANG!' : G.over === 'dead' ? 'MUSKELVERSAGEN' : 'AUFGEGEBEN', wave: G.wave, waves: S.WAVES, kills: G.kills, time: mmss(G.t), nights, rec: rec && !win, crazy: G.s.crazy.map(id => K.SKILLS[id].name), quote: win ? '' : any(ROAR[2].slice(1)) }
   run = null; show('end')
+  report(G.waves > 0 ? { wer: G.who, sieg: win, welle: G.wave, kills: G.kills, zeit: Math.floor(G.t), naechte: nights } : null)
 }
+// ---------- Bestenliste ----------
+// Der Server liegt in bestenliste/. Ohne Spitznamen wird nichts verschickt
+const SERVER = 'https://bestenliste.pushpulldead.workers.dev/', MEKEY = 'ppd2-ich'
+let me = null, queue = [], board = null, tab = 'siege', from = 'title' // me: { id, name }, queue: noch nicht verschickte Nächte
+try { const o = JSON.parse(localStorage.getItem(MEKEY)); if (typeof o?.name === 'string' && typeof o.id === 'string') { me = { id: o.id, name: o.name }; queue = Array.isArray(o.queue) ? o.queue.slice(-5) : [] } } catch {}
+const keepMe = () => { try { if (me) localStorage.setItem(MEKEY, JSON.stringify({ ...me, queue })); else localStorage.removeItem(MEKEY) } catch {} }
+async function ask(method, body) {
+  let a; try { a = await fetch(SERVER, { method, body: body && JSON.stringify(body), signal: AbortSignal.timeout(9000) }) } catch { throw Object.assign(new Error('Die Bestenliste ist gerade nicht erreichbar.'), { offline: true }) }
+  const o = await a.json().catch(() => ({})); if (!a.ok) throw Object.assign(new Error(o.fehler || 'Da ging etwas schief.'), { offline: a.status === 429 || a.status >= 500 }); return o
+}
+// Verschickt alles, was noch wartet. Ohne Netz bleibt es liegen und geht beim nächsten Mal mit
+async function post() {
+  let last = null, neu = { sieg: false, nacht: false }
+  while (me && queue.length) {
+    try { last = await ask('POST', { ...me, nacht: queue[0] }); neu = { sieg: neu.sieg || last.neu.sieg, nacht: neu.nacht || last.neu.nacht } } catch (e) { if (e.offline) throw e }
+    queue.shift(); keepMe()
+  }
+  return last && { ...last, neu }
+}
+let fresh = null // die letzte Nacht, falls man erst danach mitmacht
+async function report(n) {
+  $('ePlace').textContent = ''; fresh = null; if (!SERVER || !n) return
+  if (!me) { fresh = n; return }
+  queue = [...queue, n].slice(-5); keepMe()
+  try { const a = await post(); if (a) $('ePlace').textContent = a.neu.sieg ? `Platz ${a.platz.sieg} unter allen, die Thomas besiegt haben!` : a.neu.nacht ? `Deine beste Nacht! Platz ${a.platz.nacht} in der Bestenliste.` : '' } catch (e) { $('ePlace').textContent = e.message + ' Dein Ergebnis wird später eingetragen.' }
+}
+async function openList(back) {
+  from = back; show('liste'); $('nick').value = me?.name || ''; $('join').lastElementChild.textContent = me ? 'Umbenennen' : 'Mitmachen'; $('bLeave').hidden = !me; board = null; rows()
+  $('listMsg').textContent = 'Lädt …'
+  try { await post().catch(() => {}); board = await ask('GET'); $('listMsg').textContent = me ? '' : 'Mit einem Spitznamen machst du mit. Jeder kann ihn sehen, also nimm nicht deinen vollen Namen.' } catch (e) { $('listMsg').textContent = e.message }
+  rows()
+}
+function rows() {
+  for (const b of document.querySelectorAll('.tabs button')) { b.classList.toggle('on', b.dataset.l === tab); b.setAttribute('aria-pressed', b.dataset.l === tab) }
+  const l = board?.[tab] || []
+  $('rows').innerHTML = l.map((q, i) => `<li class="${me && q.name === me.name ? 'me' : ''}"><span class="nr">${i + 1}</span><canvas width="104" height="104"></canvas><b>${esc(q.name)}</b><span>${tab === 'siege' ? `${q.naechte} ${q.naechte === 1 ? 'Nacht' : 'Nächte'}<small>${mmss(q.zeit)} in der Siegesnacht</small>` : `${q.sieg ? 'Gewonnen' : 'Welle ' + q.welle}<small>${q.kills} Kills, ${mmss(q.zeit)}</small>`}</span></li>`).join('') || (board ? `<li><span></span><span></span><b>${tab === 'siege' ? 'Noch hat niemand Thomas besiegt.' : 'Noch leer. Spiel die erste Nacht!'}</b><span></span></li>` : '')
+  $('rows').querySelectorAll('canvas').forEach((q, i) => { const c = q.getContext('2d'); c.translate(50, 285); c.scale(3.3, 3.3); hero(c, K.stats({}), { who: l[i].wer, face: 1.1 }) })
+}
+$('join').addEventListener('submit', async e => {
+  e.preventDefault(); const name = $('nick').value.trim(), id = me?.id || crypto.randomUUID()
+  try {
+    const a = await ask('POST', { id, name, ...(fresh && { nacht: fresh }) }); me = { id, name: a.name }; fresh = null; keepMe(); await openList(from); $('listMsg').textContent = `Du bist dabei, ${a.name}. Ab jetzt zählt jede Nacht.`
+  } catch (x) { $('listMsg').textContent = x.message }
+})
+$('bLeave').addEventListener('click', async () => { try { await ask('DELETE', { id: me.id }); me = null; queue = []; keepMe(); await openList(from); $('listMsg').textContent = 'Dein Eintrag ist gelöscht.' } catch (e) { $('listMsg').textContent = e.message } })
+for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => { tab = b.dataset.l; rows() })
+$('bList').hidden = $('eList').hidden = !SERVER; $('bList').addEventListener('click', () => openList('title')); $('eList').addEventListener('click', () => openList('end')); $('bListBack').addEventListener('click', () => show(from))
 // Ergebniskarte: das Bild ist fertig, bevor man auf Teilen tippt, sonst verweigert es das iPhone
 let result = null, cardFile = null
 const phone = matchMedia('(hover:none)').matches
