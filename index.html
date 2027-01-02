@@ -145,10 +145,10 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
   <div class="row"><button id="bReset">Alles löschen</button><button id="bReset2" class="go" hidden>Wirklich löschen</button></div>
 </div></section>
 
-<script src="skills.js?v=06f96d6"></script>
-<script src="sim.js?v=06f96d6"></script>
-<script src="figuren.js?v=06f96d6"></script>
-<script src="gym.js?v=06f96d6"></script>
+<script src="skills.js?v=63851fa"></script>
+<script src="sim.js?v=63851fa"></script>
+<script src="figuren.js?v=63851fa"></script>
+<script src="gym.js?v=63851fa"></script>
 <script>
 {
 const $ = id => document.getElementById(id), S = window.Sim, K = window.Skills, TAU = Math.PI * 2, INK = '#1b1412'
@@ -179,7 +179,26 @@ function audio() {
     noise = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
   } catch { ac = null }
   if (ac && ac.state === 'suspended') ac.resume().catch(() => {})
+  if (mouth && !awake) { awake = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; mouth.speak(u) } // iPhones erlauben Sprache erst nach einer ersten Ausgabe beim Antippen
 }
+// Zombie-Stimmen: die Sprachausgabe des Browsers, tief gestellt, darunter ein Knurren
+const mouth = window.speechSynthesis; let awake = false
+const VOICE = { cardio: [.9, 1.25], influ: [1.3, 1], rentner: [.35, .7], bulk: [0, .6], curl: [.15, .85], spuck: [.3, .7], boss: [0, .82] } // Höhe, Tempo
+function growl(t, f, vol) {
+  const now = ac.currentTime, o = ac.createOscillator(), w = ac.createOscillator(), d = ac.createGain(), l = ac.createBiquadFilter(), g = ac.createGain()
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(f, now); o.frequency.linearRampToValueAtTime(f * .75, now + t); w.frequency.value = 23; d.gain.value = f * .35; w.connect(d).connect(o.frequency); l.type = 'lowpass'; l.frequency.value = 420
+  g.gain.setValueAtTime(.001, now); g.gain.exponentialRampToValueAtTime(vol, now + .15); g.gain.setValueAtTime(vol, now + t * .7); g.gain.exponentialRampToValueAtTime(.001, now + t); o.connect(l).connect(g).connect(master); o.start(now); w.start(now); o.stop(now + t); w.stop(now + t)
+}
+function speak(text, type) {
+  if (!sv.snd) return
+  const boss = type === 'boss', [pitch, rate] = VOICE[type] || [.2, .72]; if (ac) growl(Math.min(4, .5 + text.length * .06), boss ? 48 : 74, boss ? .3 : .13)
+  if (!mouth) return
+  if (boss) mouth.cancel(); else if (mouth.speaking) return
+  const u = new SpeechSynthesisUtterance(text.replace(/…/g, '')), de = mouth.getVoices().filter(v => v.lang.startsWith('de')).sort((a, b) => b.localService - a.localService)
+  u.lang = 'de-DE'; u.voice = de.find(v => /stefan|conrad|markus|martin|viktor|yannick|killian/i.test(v.name)) || de[0] || null; u.pitch = pitch; u.rate = rate; u.volume = boss ? 1 : .75
+  mouth.speak(u)
+}
+const hush = () => mouth?.cancel()
 function tone(f0, f1, t, vol, type = 'sine', at = 0) { const s = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, s); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), s + t); g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(.001, s + t); o.connect(g).connect(master); o.start(s); o.stop(s + t) }
 function hiss(t, vol, freq, at = 0) { const s = ac.currentTime + at, b = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); b.buffer = noise; f.type = 'bandpass'; f.frequency.value = freq; g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(.001, s + t); b.connect(f).connect(g).connect(master); b.start(s); b.stop(s + t) }
 const SFX = {
@@ -270,7 +289,7 @@ function input() {
 
 // ---------- Ablauf ----------
 let run = null, paused = false, scr = 'title', endT = 0, treeT = 0, shake = 0, stop = 0, T = 0
-let parts = [], pops = [], talk = []
+let parts = [], pops = [], talk = [], nextSay = 0, lastSaid = ''
 
 function show(id) {
   scr = id
@@ -288,7 +307,7 @@ function title() {
 }
 function begin() {
   audio()
-  run = S.newRun(sv.lv, sv.load, sv.who); motion = newMotion(); treeT = 0; paused = false; parts = []; pops = []; talk = []; joy = stick = mouse = pull = specAim = shot = null; tap.fire = false; endT = 0; tap.dodge = tap.s1 = tap.s2 = false
+  run = S.newRun(sv.lv, sv.load, sv.who); motion = newMotion(); treeT = 0; paused = false; parts = []; pops = []; talk = []; nextSay = T + 3; joy = stick = mouse = pull = specAim = shot = null; tap.fire = false; endT = 0; tap.dodge = tap.s1 = tap.s2 = false
   layRoom(dg)
   $('shop').hidden = true
   actBtns()
@@ -312,7 +331,7 @@ function picks() {
   $('bGo').disabled = l.length !== 2
 }
 $('picks').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const id = b.dataset.s, l = loadout(), n = l.includes(id) ? l.filter(i => i !== id) : [...l, id].slice(-2); if (run) run.load = n; else { sv.load = n; store() } picks() })
-const pause = () => { if (run && !run.over && !paused) { paused = true; show('pause') } }
+const pause = () => { if (run && !run.over && !paused) { paused = true; hush(); show('pause') } }
 const resume = () => { if (run) { audio(); paused = false; show('') } }
 // Pause zwischen den Wellen: Skilltree, dann Fallen stellen, dann weiter. Die Zeit steht dabei.
 let known = 2
@@ -333,6 +352,7 @@ function putTrap(id) { if (id && S.place(run, id)) { sfx('buy'); bar() } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause() })
 
 function finish() {
+  hush()
   const G = run, o = S.reward(G), sum = S.total(o), win = G.over === 'win', rec = G.t > sv.bestT && sv.runs > 0
   sv.pts += sum; sv.runs++; sv.kills += G.kills; sv.bestT = Math.max(sv.bestT, Math.floor(G.t)); sv.bestW = Math.max(sv.bestW, G.wave)
   const nights = sv.runs; if (win) sv = clean({ who: sv.who, wins: sv.wins + 1, kills: sv.kills, snd: sv.snd, mus: sv.mus }) // Run vorbei: Skills und Punkte weg
@@ -414,7 +434,7 @@ $('bReset').addEventListener('click', () => { $('bReset2').hidden = false })
 $('bReset2').addEventListener('click', () => { sv = clean({ who: sv.who, snd: sv.snd, mus: sv.mus }); store(); $('code').value = code(); $('bReset2').hidden = true; $('saveMsg').textContent = 'Alles gelöscht. Viel Spaß beim neuen Build.' })
 $('bPlay').addEventListener('click', wahl); $('bWho').addEventListener('click', start); $('bGo').addEventListener('click', () => run ? leaveTree() : begin()); $('eAgain').addEventListener('click', start)
 $('bTree').addEventListener('click', openTree); $('eTree').addEventListener('click', openTree); $('bSave').addEventListener('click', () => show('save'))
-$('bSnd').addEventListener('click', () => { sv.snd = !sv.snd; store(); audio(); sfx('buy'); title() }); $('bMus').addEventListener('click', () => { sv.mus = !sv.mus; store(); title() })
+$('bSnd').addEventListener('click', () => { sv.snd = !sv.snd; if (!sv.snd) hush(); store(); audio(); sfx('buy'); title() }); $('bMus').addEventListener('click', () => { sv.mus = !sv.mus; store(); title() })
 $('bPause').addEventListener('click', pause); $('bResume').addEventListener('click', resume); $('bGive').addEventListener('click', () => { run.over = 'quit'; paused = false; finish() }); $('bSkip').addEventListener('click', nextWave); $('bBack').addEventListener('click', nightTree)
 // Vollbild: iPhones können das nicht, dort bleibt der Knopf weg
 for (const b of document.querySelectorAll('.full')) { b.hidden = !document.fullscreenEnabled; b.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})) }
@@ -444,7 +464,24 @@ function size() { dpr = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH 
 addEventListener('resize', size); size()
 
 const WORDS = ['KRACH', 'WUMMS', 'ZACK', 'BÄM', 'KLATSCH', 'PUMP'], LINES = ['Neues Jahr, neues Ich …', 'Ist die Bank noch frei?', 'Nur noch ein Satz …', 'Wo ist das WLAN?', 'Montag fang ich an …', 'Hirn hat viel Protein', 'Wie viele Sätze hast du noch?', 'Kann ich mit rein?']
-const OLD = ['Früher war das alles leichter!', 'Das ist MEIN Gerät, Bürschchen', 'Handtuch drunter!', 'Zu meiner Zeit …', 'Mach die Musik leiser!']
+// Eigene Sprüche je Art, sonst gilt LINES
+const SAY = {
+  rentner: ['Früher war das alles leichter!', 'Das ist MEIN Gerät, Bürschchen', 'Handtuch drunter!', 'Zu meiner Zeit …', 'Mach die Musik leiser!'],
+  cardio: ['Bruder, warte mal!', 'Ich mach nur Oberkörper!', 'Hast du Creatin dabei?', 'Kennst du meinen Podcast?', 'Meine AirPods sind leer!'],
+  bulk: ['Ich bin in der Massephase!', 'Gewicht ist zu leicht!', 'Hunger!', 'Noch zwanzig Kilo drauf!'],
+  spuck: ['Der Shake ist schlecht geworden …', 'Schoko oder Vanille?', 'Mir ist so übel …'],
+  curl: ['Bizeps! Bizeps!', 'Curls im Kniebeugenständer!', 'Fühl mal!'],
+  influ: ['Link ist in der Bio!', 'Kannst du mich kurz filmen?', 'Hallo ihr Lieben!', 'Das ist Werbung!'],
+}
+// Je Boss, der erste Spruch kommt beim Auftritt
+const ROAR = [
+  ['Dieses Jahr zieh ich wirklich durch!', 'Ab morgen keine Kohlenhydrate!', 'Ich geh jetzt jeden Tag!', 'Beine mach ich nächste Woche!', 'Nur noch ein Selfie, dann fang ich an!'],
+  ['Unterschreib hier!', 'Kündigen? Nur per Fax!', 'Vierundzwanzig Monate Mindestlaufzeit!', 'Das steht im Kleingedruckten!', 'Ich verlängere mich automatisch!'],
+  ['Zughilfen? Wer braucht denn so einen Scheiß? Trainier vernünftig!', 'Das nennst du Training?', 'Runter von meiner Bank!', 'Halbe Wiederholungen zählen nicht!', 'Räum gefälligst deine Gewichte weg!', 'Früher haben wir Steine gehoben!', 'Mein Bart wiegt mehr als du!', 'Heul doch in deinen Shake!'],
+]
+const any = (l, not) => { const o = l.filter(x => x !== not); return o[Math.random() * o.length | 0] }
+// Lange Sprüche auf zwei Zeilen
+const wrap = t => { if (t.length < 34) return [t]; const i = t.lastIndexOf(' ', t.length / 2 + 4); return [t.slice(0, i), t.slice(i + 1)] }
 const rnd = (a, b) => a + Math.random() * (b - a)
 function splat(x, y, n, r) { dg.fillStyle = Math.random() < .5 ? '#b3141c' : '#8e0f16'; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, d = Math.random() * r; dg.beginPath(); dg.ellipse(x + Math.cos(a) * d, y + Math.sin(a) * d * .7, rnd(2, r * .34), rnd(2, r * .22), 0, 0, TAU); dg.fill() } }
 function blood(x, y, a, n, v) { for (let i = 0; i < n && parts.length < 420; i++) { const q = a + rnd(-.8, .8), s = rnd(.3, 1) * v; parts.push({ x, y, z: rnd(14, 34), vx: Math.cos(q) * s, vy: Math.sin(q) * s, vz: rnd(20, 190), r: rnd(1.6, 4.6), col: '#c5161f' }) } }
@@ -520,7 +557,11 @@ function world(G, cx, cy, sc) {
   for (const o of G.shots) if (o.by) { c.save(); c.translate(o.x, o.y); c.rotate(T * 14); strap(c, 1.3); c.restore() } else { c.save(); c.translate(o.x, o.y); c.rotate(Math.atan2(o.vy, o.vx)); GYM.spucke(c); c.restore() }
   for (const q of parts) { c.fillStyle = q.col; c.beginPath(); c.arc(q.x, q.y - q.z, q.r, 0, TAU); if (q.gib) { ink(c, 3); c.stroke() } c.fill() }
   c.textAlign = 'center'
-  for (const q of talk) { c.font = '700 15px "Barlow Semi Condensed",sans-serif'; const w = c.measureText(q.s).width + 16, y = q.z.y - q.z.r * 2 - 56; c.fillStyle = '#fff'; c.fillRect(q.z.x - w / 2, y - 16, w, 23); ink(c, 2.6); c.strokeRect(q.z.x - w / 2, y - 16, w, 23); c.fillStyle = INK; c.fillText(q.s, q.z.x, y) }
+  for (const q of talk) { // Bosse brüllen größer, und die Blase bleibt im Bild
+    const boss = q.z.type === 'boss', size = boss ? 21 : 15, l = wrap(q.s); c.font = `700 ${size}px "Barlow Semi Condensed",sans-serif`; const w = Math.max(...l.map(t => c.measureText(t).width)) + 16, h = l.length * (size + 3) + 5
+    let x = q.z.x, y = q.z.y - (boss ? q.z.r * 3.9 : q.z.r * 2 + 72); if (boss) { const top = cy - VH / 2 / sc + 135 / sc, L = cx - VW / 2 / sc + w / 2 + 8, R = cx + VW / 2 / sc - w / 2 - 8; if (y < top) { y = top; x += (x < cx + 40 ? 1 : -1) * (q.z.r * .8 + w / 2) } x = Math.max(L, Math.min(R, x)) } // kein Platz darüber: daneben, damit das Gesicht frei bleibt
+    c.fillStyle = '#fff'; c.fillRect(x - w / 2, y, w, h); ink(c, boss ? 4 : 2.6); c.strokeRect(x - w / 2, y, w, h); c.fillStyle = boss ? '#b3141c' : INK; l.forEach((t, i) => c.fillText(t, x, y + size + i * (size + 3)))
+  }
   for (const q of pops) {
     if (q.ring) { const k = 1 - q.t / .4, r = q.ring * (q.inward ? 1 - k * .8 : .3 + k * .7); c.globalAlpha = Math.max(0, 1 - k); c.strokeStyle = '#fff6df'; c.lineWidth = 12; c.beginPath(); if (q.a !== null) c.arc(q.x, q.y, r, q.a - 1, q.a + 1); else c.arc(q.x, q.y, r, 0, TAU); c.stroke(); c.globalAlpha = 1; continue }
     c.save(); c.translate(q.x, q.y); c.rotate(q.rot); c.font = `${q.sm ? 20 : 38}px Bangers,Impact,sans-serif`; c.lineJoin = 'round'; c.lineWidth = 8; c.strokeStyle = INK; c.strokeText(q.s, 0, 0); c.fillStyle = q.sm ? '#fff' : '#ffcc2b'; c.fillText(q.s, 0, 0); c.restore()
@@ -578,7 +619,8 @@ function frame(now) {
     parts = parts.filter(q => !q.dead)
     for (const q of pops) q.t -= dt; pops = pops.filter(q => q.t > 0)
     for (const q of talk) q.t -= dt; talk = talk.filter(q => q.t > 0 && q.z.hp > 0 && run.zs.includes(q.z))
-    if (talk.length < 2 && Math.random() < dt * .5) { const z = run.zs[Math.random() * run.zs.length | 0]; if (z && z.type !== 'boss') talk.push({ z, t: 2.4, s: (l => l[Math.random() * l.length | 0])(z.type === 'rentner' ? OLD : LINES) }) }
+    if (talk.length < 2 && Math.random() < dt * .5) { const z = any(run.zs); if (z && z.type !== 'boss') { const t = lastSaid = any(SAY[z.type] && Math.random() < .7 ? SAY[z.type] : z.type === 'rentner' ? SAY.rentner : LINES, lastSaid); talk.push({ z, t: 2.4, s: t }); if (T > nextSay && !run.boss) { speak(t, z.type); nextSay = T + rnd(4, 8) } } } // nicht jede Blase ist zu hören, sonst nervt es
+    const b = run.boss; if (b && !run.over && (b.roar = (b.roar ?? 1.2) - dt) <= 0) { b.said = b.said ? any(ROAR[b.tier], b.said) : ROAR[b.tier][0]; b.roar = rnd(6, 10); talk = talk.filter(q => q.z !== b); talk.push({ z: b, t: 2.2 + b.said.length * .035, s: b.said }); speak(b.said, 'boss') }
     shake *= Math.exp(-9 * dt)
     if (treeT > 0 && (treeT -= dt) <= 0) return nightTree()
     if (endT > 0 && (endT -= dt) <= 0) return finish()
