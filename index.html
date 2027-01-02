@@ -74,7 +74,7 @@ button:disabled{opacity:.45;cursor:default}
 .pick button{text-align:left;padding:12px 14px}
 .pick small{display:block;font:500 16px/1.25 "Barlow Semi Condensed",sans-serif;letter-spacing:0;margin-top:3px}
 .pick .on{background:var(--yel)}
-#wahl .box{max-width:1280px}#chars{grid-template-columns:repeat(auto-fit,minmax(min(180px,42vw),1fr))}#chars button{display:flex;flex-direction:column}.pick canvas{display:block;width:100%;max-width:min(300px,42vh);margin:0 auto}
+#fullSteps{margin:0;padding-left:26px;display:grid;gap:10px;font-size:19px}#wahl .row{position:sticky;bottom:calc(-1*max(14px,env(safe-area-inset-bottom)));padding:8px 0 max(14px,env(safe-area-inset-bottom));z-index:1;background:var(--mint)}#wahl .box{max-width:1280px}#chars{grid-template-columns:repeat(auto-fit,minmax(min(180px,42vw),1fr))}#chars button{display:flex;flex-direction:column}.pick canvas{display:block;width:100%;max-width:min(300px,42vh);margin:0 auto}
 textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
 
 /* Skilltree */
@@ -99,9 +99,10 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
 #ePlace{font-weight:700;font-size:20px;color:var(--red)}#ePlace:empty,#listMsg:empty{display:none}
 #cardBox{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}#cardImg{display:block;height:min(68vh,760px);max-width:100%;border:4px solid var(--ink);border-radius:12px;-webkit-touch-callout:default}#cardBox .side{display:flex;flex-direction:column;gap:12px;align-items:flex-start;flex:1 1 220px}
 @media(max-width:640px){#cardImg{height:auto;max-height:62vh;margin:0 auto}}
+@media(max-height:430px){#wahl{padding-top:8px;padding-bottom:8px}#wahl .box{grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}#wahl h2{font-size:30px}#wahl .row{position:static;padding:0}#wahl .row button{font-size:20px;min-height:42px;padding:4px 18px}#chars{grid-column:1/-1;order:1;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}#chars button{padding:5px 8px;font-size:19px}#chars canvas{max-width:min(120px,34vh)}#chars small{font-size:13px;line-height:1.15}}
 #stat{font-weight:700;font-size:19px}
 @media(max-width:480px){#end .grid{grid-template-columns:110px minmax(0,1fr)}#end dl{font-size:17px}#info{align-items:flex-start;flex-direction:column;gap:8px}}
-@media(max-width:480px){#waveLbl{font-size:14px;line-height:1.2}#bossbar{top:106px}#tree h2{display:none}#title .row{gap:9px}#title .row button{font-size:18px;min-height:42px;padding:4px 13px}#title .row .go{font-size:27px;width:100%}}
+@media(max-width:480px){#title .sub{max-width:200px;font-size:15px;line-height:1.25;margin-top:10px}#waveLbl{font-size:14px;line-height:1.2}#bossbar{top:106px}#tree h2{display:none}#title .row{gap:9px}#title .row button{font-size:18px;min-height:42px;padding:4px 13px}#title .row .go{font-size:27px;width:100%}}
 @media(max-height:430px){#info{min-height:78px}#info h3{font-size:21px}#info p{font-size:15px;line-height:1.2}#info,#tree header{padding-top:7px;padding-bottom:7px}#title h1{font-size:62px}#title h1 span{display:inline}#title .sub{margin-top:6px}#title .row{gap:9px}#title .row button{font-size:19px;min-height:44px;padding:4px 14px}#title .how{font-size:15px;margin-top:8px;padding:3px 10px}}
 </style>
 </head>
@@ -152,6 +153,8 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
 
 <section id="card" class="scr pad card" hidden><div class="box"><h2>Zeig, was du geschafft hast</h2><div id="cardBox"><img id="cardImg" alt=""><div class="side"><button class="go" id="bShare"></button><button id="bKeep">Bild speichern</button><button data-to="end">Zurück</button><p id="cardMsg" role="status"></p></div></div></div></section>
 
+<section id="voll" class="scr pad card" hidden><div class="box"><h2>Vollbild</h2><ol id="fullSteps"></ol><p id="fullNote" role="status"></p><div class="row"><button class="yel" id="bFullCode">Spielstand-Code kopieren</button><button id="bFullBack">Zurück</button></div></div></section>
+
 <section id="save" class="scr pad card" hidden><div class="box"><h2>Spielstand</h2>
   <p>Dein Spielstand liegt nur in diesem Browser. Mit dem Code nimmst du ihn auf ein anderes Gerät mit.</p>
   <textarea id="code" aria-label="Spielstand-Code" spellcheck="false"></textarea>
@@ -161,11 +164,11 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
   <div class="row"><button id="bReset">Alles löschen</button><button id="bReset2" class="go" hidden>Wirklich löschen</button></div>
 </div></section>
 
-<script src="skills.js?v=0f6a670"></script>
-<script src="sim.js?v=0f6a670"></script>
-<script src="figuren.js?v=0f6a670"></script>
-<script src="gym.js?v=0f6a670"></script>
-<script src="karte.js?v=0f6a670"></script>
+<script src="skills.js?v=e09e243"></script>
+<script src="sim.js?v=e09e243"></script>
+<script src="figuren.js?v=e09e243"></script>
+<script src="gym.js?v=e09e243"></script>
+<script src="karte.js?v=e09e243"></script>
 <script>
 {
 const $ = id => document.getElementById(id), S = window.Sim, K = window.Skills, TAU = Math.PI * 2, INK = '#1b1412'
@@ -489,10 +492,11 @@ $('bZoom').addEventListener('click', () => { near = !near; tree(); const s = nea
 $('bDone').addEventListener('click', leaveTree)
 
 // ---------- Spielstand-Code ----------
-const code = () => 'PPD2.' + btoa(JSON.stringify(sv))
+// Der eigene Name in der Bestenliste zieht mit um. Umlaute als \\u, weil btoa nur einfache Zeichen kann
+const code = () => 'PPD2.' + btoa(JSON.stringify({ ...sv, ...(me && { ich: me }) }).replace(/[^\x20-\x7e]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')))
 $('bCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(code()); $('saveMsg').textContent = 'Kopiert.' } catch { $('code').select(); $('saveMsg').textContent = 'Kopieren ging nicht. Markier den Code und kopier ihn selbst.' } })
 $('bLoad').addEventListener('click', () => {
-  try { const t = $('code').value.trim(); if (!t.startsWith('PPD2.')) throw 0; const o = JSON.parse(atob(t.slice(5))); if (!o || typeof o !== 'object') throw 0; sv = clean(o); store(); $('saveMsg').textContent = `Geladen: ${levels(sv.lv)} Skillstufen, ${sv.pts} Punkte.` } catch { $('saveMsg').textContent = 'Der Code ist ungültig. Dein Spielstand ist unverändert.' }
+  try { const t = $('code').value.trim(); if (!t.startsWith('PPD2.')) throw 0; const o = JSON.parse(atob(t.slice(5))); if (!o || typeof o !== 'object') throw 0; sv = clean(o); store(); if (typeof o.ich?.id === 'string' && typeof o.ich.name === 'string') { me = { id: o.ich.id, name: o.ich.name }; queue = []; keepMe() } $('saveMsg').textContent = `Geladen: ${levels(sv.lv)} Skillstufen, ${sv.pts} Punkte.` } catch { $('saveMsg').textContent = 'Der Code ist ungültig. Dein Spielstand ist unverändert.' }
 })
 $('bReset').addEventListener('click', () => { $('bReset2').hidden = false })
 $('bReset2').addEventListener('click', () => { sv = clean({ who: sv.who, snd: sv.snd, mus: sv.mus }); store(); $('code').value = code(); $('bReset2').hidden = true; $('saveMsg').textContent = 'Alles gelöscht. Viel Spaß beim neuen Build.' })
@@ -500,9 +504,20 @@ $('bPlay').addEventListener('click', wahl); $('bWho').addEventListener('click', 
 $('bTree').addEventListener('click', openTree); $('eTree').addEventListener('click', openTree); $('bSave').addEventListener('click', () => show('save'))
 $('bSnd').addEventListener('click', () => { sv.snd = !sv.snd; store(); audio(); sfx('buy'); title() }); $('bMus').addEventListener('click', () => { sv.mus = !sv.mus; store(); title() })
 $('bPause').addEventListener('click', pause); $('bResume').addEventListener('click', resume); $('bGive').addEventListener('click', () => { run.over = 'quit'; paused = false; finish() }); $('bSkip').addEventListener('click', nextWave); $('bBack').addEventListener('click', nightTree)
-// Vollbild: iPhones können das nicht, dort bleibt der Knopf weg
-for (const b of document.querySelectorAll('.full')) { b.hidden = !document.fullscreenEnabled; b.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})) }
-document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; for (const b of document.querySelectorAll('.full')) b.textContent = on ? 'Vollbild aus' : 'Vollbild'; if (!on) pause() }) // Esc beendet nur das Vollbild, deshalb hier pausieren
+// Vollbild: Wo der Browser es nicht erlaubt (iPhone), erklärt der Knopf den Weg über den Home-Bildschirm
+const page = document.documentElement, goFull = page.requestFullscreen || page.webkitRequestFullscreen, canFull = !!goFull && (document.fullscreenEnabled || document.webkitFullscreenEnabled), isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement)
+const asApp = navigator.standalone || ['standalone', 'fullscreen'].some(m => matchMedia(`(display-mode:${m})`).matches), apple = /iPhone|iPad|iPod/.test(navigator.userAgent)
+let fullFrom = 'title'
+async function toggleFull() {
+  if (!canFull) { fullFrom = scr; $('bFullCode').hidden = !apple; $('fullSteps').innerHTML = (apple ? ['Öffne diese Seite in <b>Safari</b>.', 'Tipp auf <b>Teilen</b>, das Quadrat mit dem Pfeil nach oben. Je nach iPhone steckt es hinter den drei Punkten.', 'Wähl <b>Zum Home-Bildschirm</b> und dann <b>Hinzufügen</b>.', 'Starte das Spiel ab jetzt über das neue Symbol.'] : ['Öffne diese Seite direkt in <b>Chrome</b> und nicht in einer anderen App wie Instagram.', 'Tipp hier noch einmal auf <b>Vollbild</b>.']).map(t => `<li>${t}</li>`).join(''); $('fullNote').textContent = apple ? 'Dort startest du mit einem leeren Spielstand. Kopier vorher deinen Code und lade ihn dann im Menü unter Spielstand.' : ''; return show('voll') }
+  try {
+    if (isFull()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document)
+    else { await goFull.call(page, { navigationUI: 'hide' }); if (phone) await screen.orientation?.lock?.('landscape') } // quer sieht man am Handy mehr
+  } catch {}
+}
+for (const b of document.querySelectorAll('.full')) { b.hidden = asApp || !canFull && (!phone || !!window.claude); b.addEventListener('click', toggleFull) }
+$('bFullBack').addEventListener('click', () => show(fullFrom)); $('bFullCode').addEventListener('click', async () => { try { await navigator.clipboard.writeText(code()); $('fullNote').textContent = 'Kopiert. Füg den Code im neuen Spiel unter Spielstand ein und tipp auf „Code laden“.' } catch { show('save') } })
+for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { const on = isFull(); for (const b of document.querySelectorAll('.full')) b.textContent = on ? 'Vollbild aus' : 'Vollbild'; if (!on) pause() }) // Esc beendet nur das Vollbild, deshalb hier pausieren
 for (const b of document.querySelectorAll('[data-to]')) b.addEventListener('click', () => show(b.dataset.to))
 
 $('items').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b && run) { e.preventDefault(); putTrap(b.dataset.b) } })
