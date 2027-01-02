@@ -44,11 +44,11 @@ const CHARS = {
   luh: { name: 'Luh', passiv: 'Holzfuß', text: 'Hat er genug eingesteckt, grätscht er von selbst los und fegt bis zu sechs Zombies weg.' },
   kayo: { name: 'Kajo', passiv: 'Bizeps-Flex', text: 'Unter halbem Leben flext sie und steckt danach 12 Sekunden lang kaum noch Schaden ein.' },
   tine: { name: 'Tine', passiv: 'Hüa!', text: 'Mit wenig Leben steigt sie aufs Pferd und ist viel schneller. Zum Abschied tritt es nach hinten aus.' },
-  till: { name: 'Till', passiv: 'Radprofi', text: 'Unter halbem Leben steigt er aufs Rad und rast für den Rest der Nacht durchs Gym.' },
+  till: { name: 'Till', passiv: 'Radprofi', text: 'Mit wenig Leben steigt er aufs Rad und rast 25 Sekunden lang durchs Gym.' },
 }
 const QUIT = { low: .3, time: 5, cd: 25, every: .28, share: .6, hits: 3 } // share: Anteil vom Leben, den ein Computer abzieht, hits: wie viele er trifft
 const FLEX = { low: .5, time: 12, cd: 30, pose: .9, armor: .2 } // armor: so viel vom Schaden kommt noch an
-const HORSE = { low: .35, time: 8, cd: 30, speed: 1.8, kick: .45, reach: 175, kills: 5 }, BIKE = { low: .5, speed: 1.75 }
+const HORSE = { low: .35, time: 8, cd: 30, speed: 1.8, kick: .45, reach: 175, kills: 5 }, BIKE = { low: .35, time: 25, cd: 55, speed: 1.75 } // cd zählt ab dem Aufsteigen
 const SLIDE = { pain: 35, cd: 12, time: .45, speed: 740, kills: 6 } // pain: so viel Schaden muss er vorher kassieren
 // Ab Welle BOSS_FROM kommt in jeder Welle der nächste, der letzte beendet den Run
 const BOSSES = [
@@ -245,7 +245,10 @@ function stepLow(G, dt) {
   const p = G.p, part = p.hp / p.max
   p.flex = Math.max(0, p.flex - dt); p.tough = Math.max(0, p.tough - dt)
   if (G.who === 'kayo' && p.toughCd <= 0 && part < FLEX.low) { p.flex = FLEX.pose; p.tough = FLEX.time; p.toughCd = FLEX.cd; p.inv = Math.max(p.inv, FLEX.pose); G.ev.push({ t: 'flex', x: p.x, y: p.y }) }
-  if (G.who === 'till' && !p.ride && part < BIKE.low) { p.ride = 1; G.ev.push({ t: 'bike', x: p.x, y: p.y }) }
+  if (G.who === 'till') {
+    if (p.ride > 0) { p.ride = Math.max(0, p.ride - dt); if (!p.ride) G.ev.push({ t: 'dismount', x: p.x, y: p.y }) }
+    else if (p.rideCd <= 0 && part < BIKE.low) { p.ride = BIKE.time; p.rideCd = BIKE.cd; G.ev.push({ t: 'bike', x: p.x, y: p.y }) }
+  }
   if (G.who !== 'tine') return
   if (p.ride > 0) {
     p.ride = Math.max(0, p.ride - dt)
@@ -406,7 +409,7 @@ function step(G, dt, inp) {
     G.ev.push({ t: 'waveEnd', clean: !G.hitThisWave, xs: G.zs.map(z => ({ x: z.x, y: z.y })) })
     G.zs = []; G.shots = []; G.fly = []; G.drops = []; G.phase = 'pause'
     for (const t of G.traps) t.on = t.cd = 0
-    p.boost = p.crash = p.slide = p.quit = p.flex = p.tough = 0; if (G.who === 'tine') p.ride = 0; p.cd = [0, 0]
+    p.boost = p.crash = p.slide = p.quit = p.flex = p.tough = p.ride = 0; p.cd = [0, 0]
     heal(G, p.max * s.pauseHeal)
     return
   }
