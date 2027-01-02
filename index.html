@@ -149,11 +149,11 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
   <div class="row"><button id="bReset">Alles löschen</button><button id="bReset2" class="go" hidden>Wirklich löschen</button></div>
 </div></section>
 
-<script src="skills.js?v=d6d8fcb"></script>
-<script src="sim.js?v=d6d8fcb"></script>
-<script src="figuren.js?v=d6d8fcb"></script>
-<script src="gym.js?v=d6d8fcb"></script>
-<script src="karte.js?v=d6d8fcb"></script>
+<script src="skills.js?v=6902701"></script>
+<script src="sim.js?v=6902701"></script>
+<script src="figuren.js?v=6902701"></script>
+<script src="gym.js?v=6902701"></script>
+<script src="karte.js?v=6902701"></script>
 <script>
 {
 const $ = id => document.getElementById(id), S = window.Sim, K = window.Skills, TAU = Math.PI * 2, INK = '#1b1412'
@@ -356,7 +356,7 @@ const phone = matchMedia('(hover:none)').matches
 async function card() {
   const q = document.createElement('canvas'); q.width = Karte.W; q.height = Karte.H; await document.fonts?.ready
   Karte.paint(q.getContext('2d'), result); $('cardImg').src = q.toDataURL('image/png'); $('cardImg').alt = `${result.name}: Welle ${result.wave} von ${result.waves}, ${result.kills} Kills, ${result.time} überlebt`
-  $('cardMsg').textContent = ''; $('bShare').textContent = phone ? 'Teilen' : 'Bild kopieren'; cardFile = null; show('card')
+  $('cardMsg').textContent = ''; $('bShare').textContent = phone ? 'Teilen' : 'Bild kopieren'; $('bKeep').hidden = !!window.claude; cardFile = null; show('card') // claude.ai lässt keine Downloads zu
   q.toBlob(b => { cardFile = b && new File([b], 'push-pull-dead.png', { type: 'image/png' }) })
 }
 const say = t => { $('cardMsg').textContent = t }, byHand = () => say(phone ? 'Das ging nicht. Halt das Bild gedrückt, um es zu sichern oder zu teilen.' : 'Das ging nicht. Klick mit rechts auf das Bild, um es zu kopieren oder zu speichern.')
