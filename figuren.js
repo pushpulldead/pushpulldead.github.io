@@ -476,6 +476,14 @@ function zombie(c, z, t) {
 }
 // Schild des Curlers: zeigt, von wo Schläge geblockt werden
 function guardArc(c, z) { c.lineWidth = 4; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.ellipse(0, -14, 38, 30, 0, z.face - 1, z.face + 1); c.stroke() }
+// Gehackt: grüne Zeichen flimmern über dem Kopf, dazu ein Ring am Boden
+function hackMark(c, z, t) {
+  const h = z.r > 20 ? 118 : 92; if (z.hack < 1 && sin(t * 26) > 0) return
+  c.save(); c.strokeStyle = '#5df0a8'; c.lineWidth = 3; c.setLineDash([7, 5]); c.lineDashOffset = -t * 40; c.beginPath(); c.ellipse(0, 0, z.r + 12, (z.r + 12) * .5, 0, 0, TAU); c.stroke(); c.setLineDash([])
+  c.font = '700 13px monospace'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = INK; c.fillStyle = '#5df0a8'; c.lineJoin = 'round'
+  for (let i = 0; i < 3; i++) { const u = (t * 1.1 + i / 3 + z.id) % 1, s = (Math.floor(t * 9 + z.id * 99) + i * 5) % 7 < 3 ? '0' : '1', x = (i - 1) * 11; c.globalAlpha = 1 - u; c.strokeText(s, x, -h - u * 20); c.fillText(s, x, -h - u * 20) }
+  c.restore()
+}
 // Bosse gibt es nur einzeln, sie werden in jedem Bild frisch bewegt
 function drawBoss(c, z, t) {
   const S = { ...BOSS[z.tier], K: z.r * .0092 }, rush = z.state === 'charge', m = follow(z, t, rush || z.state === 'chargeWind' ? z.ca : z.face, strideOf(S))
@@ -586,6 +594,13 @@ Object.assign(WHO, (() => {
     tine: { key: 'tine', slim: .86, skin: SKIN.normal, shoe: SNEAK('#5b3219', '#3a1f0e'), ...legs('#e8dfc8', '#bfb493', '#8f8667', { stripe: '#b98a52' }), shin: () => TROUSER('#5b3219', '#3a1f0e', '#241207', { neat: true })[1],
       torso: top('#1f5c3a', '#123d25', '#0b2a18', t => [...t.word('PULL', -118, 18, '#fff')], 'TINE'),
       mane: f => mane(f, -164, AUBURN, .12), head: (a, f, look, veins) => zhead(f, { human: true, skin: a, look, hair: F => waves(F, FLAT, AUBURN), face: T => [...eyes(T, '#3a97a8'), ...LASH(T, '#5c2413'), ...SNUB(T), ...LIPS(T, '#c97f57'), ...mad(T, veins)] }) },
+    // Dail: lila Durag mit Tuch im Nacken
+    dail: { key: 'dail', skin: ['#b57d55', '#855434', '#dba880'], shoe: SNEAK('#f4f6f8', '#b9c2cc'), ...legs('#2b2733', '#17141d', '#0d0b11', { stripe: '#8b46c9' }), cuff: CUFF('#26232e', '#131119', false),
+      torso: (a, f, kT) => zbody(f, kT, { skin: a, col: '#26232e', dark: '#131119', on: t => [...t.word('HACK', -126, 25, '#5df0a8'), ...(t.see ? [ln(t.on('M-34,-164 C-24,-154 -10,-154 0,-160 C10,-154 26,-154 36,-164'), 2.2, '#0b0a0f')] : []), ...t.word('DAIL', -146, 27, '#b57bea', true)] }),
+      mane: f => { const x = px(f, -37, 0), w = 9 + 20 * Math.abs(sin(f)), m = d => xy(d, (a, y) => [a * w + x, y]); return [part(m('M-.9,-256 C-1.1,-236 -1.3,-214 -1.1,-192 C-.4,-184 .4,-184 1.1,-192 C1.3,-214 1.1,-236 .9,-256Z'), '#7a35b8', [fl(m('M-1.6,-260 L-.4,-260 L-.5,-180 L-1.6,-180Z'), '#532080'), ln(m('M.1,-244 C0,-226 .2,-208 .1,-192 M.6,-242 C.6,-224 .8,-208 .7,-194'), 2, '#532080')]), fingers([m('M-.2,-246 C-.8,-230 -1,-214 -1.5,-204'), m('M.2,-246 C.8,-232 1,-218 1.5,-210')], 5, '#b57bea')] },
+      head: (a, f, look, veins) => zhead(f, { human: true, skin: a, look, face: T => [...eyes(T, '#4a2c17', 9), ln(T.m('M-11,-272 C-4,-275 4,-273 9,-269 M18,-269 C23,-273 31,-275 37,-272'), 5, '#1f1410'), ...SNUB(T), ...GRIN(T), ln(T.m('M9,-221 C12,-218 16,-218 19,-221'), 4, '#2a1810'), ...mad(T, veins)],
+        top: T => { const away = T.s < 0, L = -271 + 30 * (away ? .9 : Math.max(0, T.q)), R = -271 + 30 * (away ? .9 : Math.max(0, -T.q)), mid = away ? -237 : -281, p = d => px(T.f, d, 0).toFixed(1)
+          return [part(`M-38,${L.toFixed(1)} C-50,-325 50,-325 38,${R.toFixed(1)} C20,${mid} -20,${mid} -38,${L.toFixed(1)}Z`, '#8b46c9', [fl(`M-46,-322 L-17,-322 C-27,-300 -26,-276 -22,-230 L-46,-230Z`, '#5f2a92'), fl(ell(px(T.f, 14, -13), -300, 12, 6), '#c795f2', .8), ln(`M${p(34)},-284 C${p(30)},-304 ${p(12)},-311 0,-311 C${p(-16)},-311 ${p(-32)},-296 ${p(-36)},-262`, 2.4, '#4b1e78'), ln(away ? 'M-38,-256 C-20,-248 20,-248 38,-256' : `M-38,${(L - 8).toFixed(1)} C-20,-290 20,-290 38,${(R - 8).toFixed(1)}`, 2.2, '#4b1e78')])] } }) },
     till: { key: 'till', slim: .95, skin: FAIR, shoe: SNEAK('#23262d', '#101217'), shin: a => BARE(a, '#ffcc2b'), thigh: SHORTS('#23262d', '#101217', '#ffcc2b'), cuff: CUFF('#ffcc2b', '#d99a10', false),
       torso: (a, f, kT) => zbody(f, kT, { skin: a, col: '#ffcc2b', dark: '#d99a10', on: t => [fl((t.see ? t.on : d => t.on(d, true))('M-60,-150 L60,-150 L60,-136 L-60,-136Z'), '#23262d'), ...(t.see ? [ln(t.on('M0,-194 L0,-96'), 2.4, '#8a5e08'), fl(t.on('M-4,-166 L4,-166 L4,-158 L-4,-158Z'), '#8a909c')] : []), ...t.word('TILL', -160, 24, '#23262d', true)] }),
       head: (a, f, look, veins) => zhead(f, { human: true, skin: a, look, hair: F => waves(F, SLICK, STRAW),
@@ -593,5 +608,5 @@ Object.assign(WHO, (() => {
   }
 })())
 const strap = (c, k) => { c.save(); c.scale(k, k); put(c, resOf(c), 'zughilfe', STRAP); c.restore() }
-root.Figuren = { hero, zombie, drawHelper, guardArc, strap, kit: { part, fl, ln, blobs, fingers, text, ell, put, resOf, IRON }, newMotion, track, store, baked }
+root.Figuren = { hero, zombie, drawHelper, guardArc, hackMark, strap, kit: { part, fl, ln, blobs, fingers, text, ell, put, resOf, IRON }, newMotion, track, store, baked }
 })(this)

@@ -74,7 +74,7 @@ button:disabled{opacity:.45;cursor:default}
 .pick button{text-align:left;padding:12px 14px}
 .pick small{display:block;font:500 16px/1.25 "Barlow Semi Condensed",sans-serif;letter-spacing:0;margin-top:3px}
 .pick .on{background:var(--yel)}
-#wahl .box{max-width:1180px}#chars{grid-template-columns:repeat(auto-fit,minmax(min(190px,42vw),1fr))}#chars button{display:flex;flex-direction:column}.pick canvas{display:block;width:100%;max-width:min(300px,42vh);margin:0 auto}
+#wahl .box{max-width:1280px}#chars{grid-template-columns:repeat(auto-fit,minmax(min(180px,42vw),1fr))}#chars button{display:flex;flex-direction:column}.pick canvas{display:block;width:100%;max-width:min(300px,42vh);margin:0 auto}
 textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
 
 /* Skilltree */
@@ -145,10 +145,10 @@ textarea{width:100%;min-height:90px;font:16px/1.3 monospace;padding:10px;border:
   <div class="row"><button id="bReset">Alles löschen</button><button id="bReset2" class="go" hidden>Wirklich löschen</button></div>
 </div></section>
 
-<script src="skills.js?v=eca889a"></script>
-<script src="sim.js?v=eca889a"></script>
-<script src="figuren.js?v=eca889a"></script>
-<script src="gym.js?v=eca889a"></script>
+<script src="skills.js?v=06f96d6"></script>
+<script src="sim.js?v=06f96d6"></script>
+<script src="figuren.js?v=06f96d6"></script>
+<script src="gym.js?v=06f96d6"></script>
 <script>
 {
 const $ = id => document.getElementById(id), S = window.Sim, K = window.Skills, TAU = Math.PI * 2, INK = '#1b1412'
@@ -428,7 +428,7 @@ $('items').addEventListener('click', e => { const b = e.target.closest('button')
 const ink = (c, w = 2.6) => { c.strokeStyle = INK; c.lineWidth = w; c.lineJoin = c.lineCap = 'round' }
 const blob = (c, x, y, rx, ry, col) => { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fillStyle = col; c.fill(); ink(c); c.stroke() }
 function poly(c, p, col) { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fillStyle = col; c.fill(); ink(c); c.stroke() }
-const { hero, zombie, drawHelper, guardArc, strap, newMotion, track } = window.Figuren, GYM = window.Gym
+const { hero, zombie, drawHelper, guardArc, hackMark, strap, newMotion, track } = window.Figuren, GYM = window.Gym
 let motion = newMotion()
 
 // ---------- Zeichnen: Gym ----------
@@ -470,6 +470,7 @@ function events() {
       if (e.t === 'buck') { shake = Math.max(shake, 10); pops.push({ ring: S.HORSE.reach, x: e.x, y: e.y, t: .4, a: e.a }) }
       for (let i = 0; i < 12; i++) parts.push({ x: e.x + rnd(-20, 20), y: e.y, z: 4, vx: rnd(-150, 150), vy: rnd(-90, 90), vz: rnd(50, 180), r: rnd(3, 6), col: e.t === 'flex' ? '#ffcc2b' : '#d8c7a4' })
     }
+    if (e.t === 'hack') { sfx('warn'); sfx('buy'); shake = Math.max(shake, 5); pops.push({ ring: S.HACK.r, x: e.x, y: e.y, t: .4, a: null }, { x: e.x, y: e.y - 115, t: 1.3, s: 'GEHACKT!', rot: -.08 }); for (let i = 0; i < 16; i++) parts.push({ x: e.x, y: e.y, z: 30, vx: rnd(-260, 260), vy: rnd(-200, 200), vz: rnd(60, 220), r: rnd(2, 4), col: i % 2 ? '#5df0a8' : '#b57bea' }) }
     if (e.t === 'quit') { sfx('warn'); sfx('slam'); shake = Math.max(shake, 9); pops.push({ x: e.x, y: e.y - 115, t: 1.3, s: 'RAGE QUIT!', rot: -.08 }) }
     if (e.t === 'hurl') { sfx('throw'); if (Math.random() < .3) pops.push({ x: e.x + rnd(-40, 40), y: e.y - 105, t: .7, s: ['ALT + F4!', 'LAG!', 'CHEATER!', 'GG!', 'PING 999!'][Math.random() * 5 | 0], rot: rnd(-.15, .15) }) }
     if (e.t === 'crashed') { sfx('block'); for (let i = 0; i < 9 && parts.length < 420; i++) parts.push({ x: e.x, y: e.y, z: 14, vx: rnd(-170, 170), vy: rnd(-170, 170), vz: rnd(60, 230), r: rnd(2, 5), col: ['#33363d', '#8a909c', '#2f6fde', '#5df0a8'][i % 4] }) }
@@ -503,7 +504,7 @@ function world(G, cx, cy, sc) {
       c.strokeStyle = '#e3262e'; c.lineWidth = 4; for (const z of pull?.a != null ? S.inCone(G, q.a, q.r, q.arc) : S.targets(G, q.a)) { c.beginPath(); c.ellipse(z.x, z.y, z.r + 7, z.r * .6 + 4, 0, 0, TAU); c.stroke() } } // rot: wird getroffen
   }
   // Alles mit Höhe nach y sortiert
-  const L = [...G.zs.map(z => [z.y, () => { zombie(c, z, T); if (z.type === 'curl' && z.stun <= 0) guardArc(c, z) }, z]), ...G.traps.map(t => [GYM.trapY(t), () => GYM.trapTall(c, t, T), t])]
+  const L = [...G.zs.map(z => [z.y, () => { zombie(c, z, T); if (z.type === 'curl' && z.stun <= 0) guardArc(c, z); if (z.hack > 0 && z.hp > 0) hackMark(c, z, T) }, z]), ...G.traps.map(t => [GYM.trapY(t), () => GYM.trapTall(c, t, T), t])]
   for (const o of G.fly) if (o.kind === 'body' && o.z.hp <= 0) L.push([o.y, () => { c.translate(0, -24); c.rotate(T * 16); c.translate(0, 24); zombie(c, { ...o.z, wind: 0, stun: 1, flash: 0 }, T) }, o])
   if (G.over !== 'dead') for (const q of S.bells(G)) L.push([q.y, () => { c.scale(q.r / 17, q.r / 17); GYM.kettlebell(c) }, q])
   if (!(G.over === 'dead')) L.push([p.y, () => { if (p.inv > 0 && p.inv < .5 && Math.sin(T * 45) > .2) c.globalAlpha = .45; hero(c, G.s, { ...track(motion, p, T), who: G.who, slide: p.slide > 0 ? 1 - p.slide / S.SLIDE.time : undefined, slideA: p.slideA, flex: p.flex > 0, tough: p.tough, ride: p.ride > 0 ? (G.who === 'till' ? 'rad' : 'pferd') : null, buck: G.who === 'tine' && p.ride > 0 && p.ride < S.HORSE.kick ? 1 - p.ride / S.HORSE.kick : 0, t: T, side: p.side, kick: p.kicking > 0 ? 1 - p.kicking / .25 : 0, boost: p.boost > 0 }); c.globalAlpha = 1 }, p])
